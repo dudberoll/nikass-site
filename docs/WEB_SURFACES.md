@@ -89,7 +89,7 @@ rebuilding on every small change is not a substitute for choosing the right rend
 
 ## NIKASS guest checkout exception
 
-NIKASS public product pages load the validated WooCommerce-backed `GET /api/catalog` DTO at build time. The selection keeps 53 SKUs and the existing grouped canonical URLs; blog content remains repository-owned. Prices, descriptions, attributes, warranty, kit and images come from WooCommerce. The checked-in snapshot remains an offline fixture/editor asset, not an automatic production fallback. An unavailable, stale or incomplete build catalog fails the build.
+NIKASS public product pages load the validated WooCommerce-backed `GET /api/catalog` DTO at build time. The selection keeps 54 SKUs, including the test product, and preserves the existing grouped canonical URLs; blog content remains repository-owned. Prices, descriptions, attributes, warranty, kit and images come from WooCommerce. The checked-in snapshot remains an offline fixture/editor asset, not an automatic production fallback. An unavailable, stale or incomplete build catalog fails the build.
 
 The own-server publisher polls WooCommerce once a minute. It records a content/source revision and a public DTO in `website_publications`, together with a deduplicated outbox wake-up. A separate builder image runs the existing scheduler. Reconciliation starts at most one identified child build, adopts its completion marker after restarts, promotes the immutable artifact through `current`, verifies its public revision marker, and then records publication. Failed activation restores the previous symlink. The timer repairs missed wake-ups; no WooCommerce mutation is needed to check publication.
 

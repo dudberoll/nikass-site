@@ -25,6 +25,11 @@ export type CatalogApiProduct = {
 // shortcut: this product snapshot stays fixed until refreshed and the site is rebuilt.
 export const catalogSnapshot: CatalogApiProduct[] = [
   {
+    slug: "test", name: "test", category: "solnechnye-paneli", images: [],
+    shortDescription: "", description: "", characteristics: { Артикул: "test" }, packageContents: [],
+    variants: [{ sku: "test", label: "Основной вариант", price: 30, availability: "in-stock" }],
+  },
+  {
     "slug": "portativnaya-zaryadnaya-stantsiya-500w-160000mah",
     "name": "Источник бесперебойного питания 500 Вт 160000 mAh",
     "category": "Портативные зарядные станции",
