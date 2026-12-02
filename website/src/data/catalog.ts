@@ -90,7 +90,6 @@ type CatalogSelection = Record<string, readonly string[]>;
 
 // Keep the published catalog limited to the selected storefront models.
 const catalogArticlesBySlug: CatalogSelection = Object.fromEntries([
-  "test",
   "invertor-avtomobilnyy-3500",
   "invertor-avtomobilnyy-600",
   "invertor-avtomobilnyy-3000",
@@ -338,7 +337,7 @@ export function selectCatalogProducts(
       .filter(([slug]) => !productsBySlug.get(slug)!.discounted)
       .map(([slug, articles]) => mapCatalogProduct(productsBySlug.get(slug)!, articles))),
     ...products.filter((product) => product.discounted).map((product) => mapCatalogProduct(product)),
-  ];
+  ].filter((product) => product.slug !== "test");
 }
 
 export function createDemoDiscountedProducts(products: readonly Product[]): Product[] {

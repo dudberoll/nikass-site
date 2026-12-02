@@ -144,13 +144,11 @@ test('homepage hero auto-advances with reduced-motion support', () => {
   assert.match(homepageStyles, /@media \(prefers-reduced-motion: no-preference\)/)
 })
 
-test('includes the selected test product with its price and availability', () => {
+test('excludes the test product even if it is discounted', () => {
   const selected = selectCatalogProducts([{
-    slug: 'test', name: 'test', category: 'solnechnye-paneli', images: [], shortDescription: '', description: '',
+    slug: 'test', name: 'test', category: 'solnechnye-paneli', discounted: true, images: [], shortDescription: '', description: '',
     characteristics: {}, packageContents: [],
     variants: [{ sku: 'test', label: 'Основной вариант', price: 30, availability: 'in-stock' }],
-  }], { test: [] })
-  assert.equal(selected[0]?.slug, 'test')
-  assert.equal(selected[0]?.variants[0]?.price, 30)
-  assert.equal(selected[0]?.variants[0]?.availability, 'in-stock')
+  }], {})
+  assert.deepEqual(selected, [])
 })
