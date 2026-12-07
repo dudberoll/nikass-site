@@ -54,7 +54,7 @@ test("chat follows public pages, retains replies and drafts, and stays out of ch
   await expect(chat.locator(".ai-chat-message")).toHaveCount(0);
 });
 
-test("navigation during typing keeps the full reply and reset cancels a pending answer", async ({ page }) => {
+test("navigation during typing keeps the full reply and reset cancels a pending answer", async ({ page }, testInfo) => {
   const reply = "Этот ответ должен сохраниться целиком. ".repeat(30);
   await page.route("**/api/chat", (route) => route.fulfill({ json: { reply } }));
   await page.goto("/?chat=open");
@@ -65,7 +65,7 @@ test("navigation during typing keeps the full reply and reset cancels a pending 
   await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem("nikass-chat") ?? "{}").messages?.at(-1)?.content)).toBe(reply.trim());
   await expect(chat.locator("[aria-busy=true]")).toBeAttached();
   await chat.getByRole("button", { name: "Закрыть консультанта", exact: true }).click();
-  await page.getByRole("link", { name: "Смотреть каталог", exact: true }).click();
+  await page.getByRole("link", { name: testInfo.project.name === "mobile" ? "Открыть каталог" : "Смотреть каталог", exact: true }).click();
   await page.getByRole("button", { name: "Открыть чат", exact: true }).click();
   await expect(chat.locator(".ai-chat-bubble").last()).toHaveText(reply.trim());
   await chat.getByRole("button", { name: "Свернуть чат", exact: true }).click();

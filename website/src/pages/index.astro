@@ -1,4 +1,5 @@
 ---
+import { Image } from "astro:assets";
 import "../styles/global.css";
 import ProductCard from "../components/ProductCard";
 import AboutSection from "../components/AboutSection.astro";
@@ -39,6 +40,10 @@ const bestSellerSlugs = [
 ];
 const bestSellers = bestSellerSlugs.flatMap((slug) => products.filter((product) => product.slug === slug));
 const heroCategories = HERO_CATEGORIES;
+const heroImages = import.meta.glob<ImageMetadata>("../../public/assets/images/category-*.webp", {
+  eager: true,
+  import: "default",
+});
 const formatHeroTitle = (title: string) => title.replace("LiFePO4", "LiFePO₄");
 const heroInitialIndex = 0;
 const heroPosition = (index: number) => {
@@ -102,7 +107,18 @@ const heroPosition = (index: number) => {
                 data-product-name={formatHeroTitle(category.title)}
                 data-hero-position={heroPosition(index)}
               >
-                <span class="orbea-hero-product-media"><img src={category.image} alt={formatHeroTitle(category.title)} loading={index === heroInitialIndex ? "eager" : "lazy"} decoding="async" /></span>
+                <span class="orbea-hero-product-media">
+                  <Image
+                    src={heroImages[`../../public${category.image}`]!}
+                    alt={formatHeroTitle(category.title)}
+                    width={960}
+                    widths={[320, 640, 960, 1440]}
+                    sizes="(max-width: 767px) 67vw, (max-width: 1023px) 42vw, 660px"
+                    format="webp"
+                    priority={index === heroInitialIndex}
+                    fetchpriority={index === heroInitialIndex ? "high" : "low"}
+                  />
+                </span>
                 <span class="orbea-hero-product-name">{category.title === "ПОРТАТИВНЫЕ ЗАРЯДНЫЕ СТАНЦИИ" ? <>ПОРТАТИВНЫЕ<br />ЗАРЯДНЫЕ СТАНЦИИ</> : category.title === "СИСТЕМЫ ХРАНЕНИЯ ЭНЕРГИИ" ? <><span>СИСТЕМЫ ХРАНЕНИЯ</span><span>ЭНЕРГИИ</span></> : formatHeroTitle(category.title)}</span>
               </a>
             ))}
@@ -126,7 +142,7 @@ const heroPosition = (index: number) => {
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
             </button>
             <div class="orbea-bestsellers-grid" data-bestsellers-viewport>
-            {bestSellers.map((product) => <ProductCard product={product} appearance="bestseller" client:load />)}
+            {bestSellers.map((product) => <ProductCard product={product} appearance="bestseller" client:visible={{ rootMargin: "200px" }} />)}
             </div>
             <button class="orbea-hero-arrow orbea-bestsellers-arrow orbea-bestsellers-arrow-next" type="button" aria-label="Следующие хиты продаж" data-bestsellers-next>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>
@@ -138,7 +154,7 @@ const heroPosition = (index: number) => {
         <section class="orbea-bike-grid">
           {bikes.map((bike) => (
             <article class="orbea-bike-card" id={bike.id}>
-              <img src={`/assets/images/${bike.image}`} alt="" />
+              <img src={`/assets/images/${bike.image}`} alt="" loading="lazy" decoding="async" />
               <div class="orbea-bike-shade"></div>
               <div class="orbea-bike-copy"><h3>{bike.title}</h3><strong>{bike.body}</strong><a class="orbea-button" href={getCatalogCategoryPath(bike.category)}>{bike.cta}</a></div>
             </article>
@@ -146,7 +162,7 @@ const heroPosition = (index: number) => {
         </section>
 
         <section class="orbea-video-section orbea-custom-video" id="custom">
-          <img class="orbea-video" src="/assets/images/autonomy-system.webp" alt="Зарядные станции, аккумуляторы и солнечные панели NIKASS на природе" />
+          <img class="orbea-video" src="/assets/images/autonomy-system.webp" alt="Зарядные станции, аккумуляторы и солнечные панели NIKASS на природе" loading="lazy" decoding="async" />
           <div class="orbea-video-overlay"></div>
           <div class="orbea-video-copy">
             <h2>Соберите свою систему автономности</h2>
@@ -168,7 +184,8 @@ const heroPosition = (index: number) => {
             {stories.map((story, index) => {
               const title = index === 1 ? "В дорогу" : story.title;
               return (
-              <a class="orbea-story-card" href={`/blog/${story.slug}`} aria-label={`Открыть статью: ${title}`} style={`background-image:url('/assets/images/${story.image}')`}>
+              <a class="orbea-story-card" href={`/blog/${story.slug}`} aria-label={`Открыть статью: ${title}`}>
+                <img src={`/assets/images/${story.image}`} alt="" loading="lazy" decoding="async" />
                 <div class="orbea-story-shade"></div>
                 <div class="orbea-story-meta"><span>{story.date}</span>{story.tag && <span>{story.tag}</span>}</div>
                 <h3>{title}</h3>
@@ -180,7 +197,8 @@ const heroPosition = (index: number) => {
             {mobileStories.map((story, index) => {
               const title = index === 1 ? "В дорогу" : story.title;
               return (
-              <a class="orbea-story-card" href={`/blog/${story.slug}`} aria-label={`Открыть статью: ${title}`} style={`background-image:url('/assets/images/${story.image}')`}>
+              <a class="orbea-story-card" href={`/blog/${story.slug}`} aria-label={`Открыть статью: ${title}`}>
+                <img src={`/assets/images/${story.image}`} alt="" loading="lazy" decoding="async" />
                 <div class="orbea-story-shade"></div>
                 <div class="orbea-story-meta"><span>{story.date}</span>{story.tag && <span>{story.tag}</span>}</div>
                 <h3>{title}</h3>

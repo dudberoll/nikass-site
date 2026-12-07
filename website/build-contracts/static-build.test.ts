@@ -94,6 +94,30 @@ test("ships the Astra homepage and every product route from the API snapshot", (
   }
 });
 
+test("prioritizes the homepage hero and defers images, cards and chat", () => {
+  const html = readFileSync(resolve(dist, "index.html"), "utf8");
+  const hero = html.match(/data-hero-position="0"[^>]*>\s*<span[^>]*>\s*(<img[^>]*>)/)?.[1];
+  assert.ok(hero);
+  assert.match(hero, /fetchpriority="high"/);
+  assert.match(hero, /srcset="[^"]+640w/);
+
+  for (const selector of ["orbea-bike-card", "orbea-video-section", "orbea-story-card"]) {
+    const markup = html.match(new RegExp(`class="[^"]*${selector}[^"]*"[^>]*>\s*<img[^>]*>`, "g"));
+    assert.ok(markup?.length, selector);
+    for (const image of markup) assert.match(image, /loading="lazy"/);
+  }
+
+  const react = html.match(/renderer-url="([^"]+\.js)"/)?.[1];
+  assert.ok(react);
+  assert.doesNotMatch(readFileSync(resolve(dist, react.slice(1)), "utf8"), /Download the React DevTools/);
+
+  for (const component of ["ProductCard", "AiComponentsDemo"]) {
+    const islands = html.match(new RegExp(`<astro-island[^>]*component-url="[^"]*${component}[^"]*"[^>]*>`, "g"));
+    assert.ok(islands?.length, component);
+    for (const island of islands) assert.match(island, /client="visible"/);
+  }
+});
+
 test("ships related products, variant state, cart and contract-backed checkout hydration", () => {
   const slug = "invertor-avtomobilnyy-600";
   assert.ok(existsSync(resolve(dist, `catalog/${slug}/index.html`)));

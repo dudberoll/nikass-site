@@ -153,7 +153,8 @@ export async function buildCatalogWebsite(runtime: BackendRuntime, id: string) {
     await new Promise<void>((done, reject) => {
       const child = spawn(process.execPath, ['run', 'build', '--outDir', artifact], {
         cwd: resolve('../website'), stdio: 'ignore', detached: true,
-        env: { ...process.env, CATALOG_BUILD_FILE: file, CATALOG_DEMO_DISCOUNTED: 'false' },
+        // The builder runs in staging, while Astro must ship production React.
+        env: { ...process.env, NODE_ENV: 'production', CATALOG_BUILD_FILE: file, CATALOG_DEMO_DISCOUNTED: 'false' },
       })
       const timer = setTimeout(() => {
         // Stop the whole build process group, including Astro's child process.

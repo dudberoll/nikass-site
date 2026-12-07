@@ -85,7 +85,7 @@ test('characteristics become name-value rows', () => {
 })
 
 test('homepage CTA contracts use the system builder and chat widget', () => {
-  assert.match(homepage, /<a[^>]+href="#custom"[^>]*>Подобрать решение<\/a>/)
+  assert.match(homepage, /<a[^>]+href="#custom"[^>]*><span class="hero-desktop-label">Подобрать решение<\/span><span class="hero-mobile-label">Помочь с выбором<\/span><\/a>/)
   assert.match(homepage, /data-chat-open/)
   assert.match(homepage, /<StoreChat \/>/)
   assert.match(chatWidget, /class="orbea-chat-widget is-minimized"[^>]*data-chat-widget/)

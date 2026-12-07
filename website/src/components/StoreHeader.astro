@@ -24,8 +24,8 @@ const menuCategoryIcons = Object.fromEntries([
         <div class="orbea-catalog-dropdown" id="orbea-catalog-dropdown" hidden data-catalog-dropdown>
           <div class="orbea-catalog-dropdown-list">
             <a class="orbea-catalog-dropdown-link orbea-catalog-dropdown-all" href="/catalog" data-catalog-dropdown-link><span>{ALL_PRODUCTS_LABEL}</span>{!isHomePage && <span aria-hidden="true">↗</span>}</a>
-            {HERO_CATEGORIES.map((category) => <a class="orbea-catalog-dropdown-link" href={getCatalogCategoryPath(category.category)} data-catalog-dropdown-link><span class="orbea-catalog-dropdown-label"><img src={category.icon} alt="" aria-hidden="true" /><span>{category.label}</span></span><span aria-hidden="true">›</span></a>)}
-            <a class="orbea-catalog-dropdown-link" href={DISCOUNTED_PRODUCTS_PATH} data-catalog-dropdown-link><span class="orbea-catalog-dropdown-label"><img src={DISCOUNTED_PRODUCTS_ICON} alt="" aria-hidden="true" /><span>{DISCOUNTED_PRODUCTS_LABEL}</span></span><span aria-hidden="true">›</span></a>
+            {HERO_CATEGORIES.map((category) => <a class="orbea-catalog-dropdown-link" href={getCatalogCategoryPath(category.category)} data-catalog-dropdown-link><span class="orbea-catalog-dropdown-label"><img src={category.icon} alt="" aria-hidden="true" loading="lazy" /><span>{category.label}</span></span><span aria-hidden="true">›</span></a>)}
+            <a class="orbea-catalog-dropdown-link" href={DISCOUNTED_PRODUCTS_PATH} data-catalog-dropdown-link><span class="orbea-catalog-dropdown-label"><img src={DISCOUNTED_PRODUCTS_ICON} alt="" aria-hidden="true" loading="lazy" /><span>{DISCOUNTED_PRODUCTS_LABEL}</span></span><span aria-hidden="true">›</span></a>
           </div>
         </div>
       </div>
@@ -84,7 +84,7 @@ const menuCategoryIcons = Object.fromEntries([
     <div class="orbea-menu-detail" hidden data-menu-detail>
       <div class="orbea-menu-list" data-menu-list></div>
       <div class="orbea-menu-promo" hidden data-menu-promo>
-        <img src="/assets/images/story-autonomous-system.webp" alt="" aria-hidden="true" />
+        <img src="/assets/images/story-autonomous-system.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" />
         <div><span>NIKASS / ПРАКТИКА</span><strong>Как собрать автономную систему</strong><a href="/blog/how-to-build-an-autonomous-system" data-menu-anchor>Читать статью</a></div>
       </div>
     </div>

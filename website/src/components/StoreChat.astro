@@ -19,7 +19,7 @@ const chatProducts = products.map((product) => ({
   <div class="orbea-chat-widget-panel">
     <header class="orbea-chat-widget-header">
       <div class="orbea-chat-widget-actions">
-        <button class="orbea-chat-widget-action" type="button" aria-label="Начать новый чат" data-chat-reset>
+        <button class="orbea-chat-widget-action" type="button" aria-label="Начать новый чат" data-chat-reset disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-4M4 5v4h4M4 13a8 8 0 0 0 14.9 4M20 19v-4h-4" /></svg>
         </button>
         <button class="orbea-chat-widget-action" type="button" aria-label="Свернуть чат" data-chat-minimize>
@@ -30,11 +30,11 @@ const chatProducts = products.map((product) => ({
         </button>
       </div>
     </header>
-    <button class="orbea-chat-widget-restore" type="button" aria-label="Открыть чат" data-chat-restore>
+    <button class="orbea-chat-widget-restore" type="button" aria-label="Открыть чат" data-chat-restore disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
       <span>Открыть чат</span>
     </button>
-    <AssistantCard apiBase={apiBase} products={chatProducts} persistSession client:load />
+    <AssistantCard apiBase={apiBase} products={chatProducts} persistSession client:visible />
   </div>
 </aside>
 
@@ -103,8 +103,14 @@ const chatProducts = products.map((product) => ({
       document.dispatchEvent(new CustomEvent("nikass:chat-close"));
     });
     minimize?.addEventListener("click", () => setOpen(false));
-    restore?.addEventListener("click", () => setOpen(true));
-    reset?.addEventListener("click", () => document.dispatchEvent(new CustomEvent("nikass:chat-reset")));
+    if (restore) {
+      restore.addEventListener("click", () => setOpen(true));
+      restore.disabled = false;
+    }
+    if (reset) {
+      widget.querySelector("astro-island")?.addEventListener("astro:hydrate", () => { reset.disabled = false; }, { once: true });
+      reset.addEventListener("click", () => document.dispatchEvent(new CustomEvent("nikass:chat-reset")));
+    }
     document.addEventListener("keydown", (event) => {
       if (!isOpen()) return;
       if (event.key === "Escape") {

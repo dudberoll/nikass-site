@@ -44,7 +44,9 @@ test("finds an available SKU and adds it to the cart without submitting an order
   await page.getByLabel("Поиск по каталогу").fill("WJF-800GST");
   await expect(page.locator("[data-product-card]")).toHaveCount(1);
   await page.getByRole("link", { name: "Выбрать вариант" }).last().click();
-  await page.getByRole("button", { name: "Добавить в корзину" }).click();
+  const addToCart = page.getByRole("button", { name: "Добавить в корзину" });
+  await expect(addToCart.locator("xpath=ancestor::astro-island")).not.toHaveAttribute("ssr", "");
+  await addToCart.click();
   await page.getByRole("link", { name: "Открыть корзину" }).click();
   await expect(page.locator(".cart-line")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Перейти к оформлению" })).toBeEnabled();
@@ -278,9 +280,9 @@ test("moves from personal details to the Yandex-assisted delivery address", asyn
   await expect(page.getByRole("textbox", { name: "Улица", exact: true })).toBeVisible();
 });
 
-test("solution CTA points to the system builder", async ({ page }) => {
+test("solution CTA points to the system builder", async ({ page }, testInfo) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Подобрать решение" }).click();
+  await page.getByRole("link", { name: testInfo.project.name === "mobile" ? "Помочь с выбором" : "Подобрать решение" }).click();
   await expect(page).toHaveURL(/\/#custom$/);
 });
 
@@ -289,7 +291,7 @@ test("hero carousel centers a side product before opening it", async ({ page }, 
 
   const carousel = page.getByRole("region", { name: "Категории товаров" });
   const products = carousel.locator("[data-hero-product]");
-  await expect(products).toHaveCount(4);
+  await expect(products).toHaveCount(8);
 
   const sideProduct = carousel.locator('[data-hero-position="1"]');
   const target = await sideProduct.getAttribute("href");
@@ -297,7 +299,11 @@ test("hero carousel centers a side product before opening it", async ({ page }, 
   await targetProduct.click();
 
   await expect(targetProduct).toHaveAttribute("data-hero-position", "0");
-  await expect(targetProduct.locator(".orbea-hero-product-name")).toBeVisible();
+  if (testInfo.project.name === "mobile") {
+    await expect(carousel.locator("[data-hero-current-category]")).toHaveText((await targetProduct.getAttribute("data-product-name"))!);
+  } else {
+    await expect(targetProduct.locator(".orbea-hero-product-name")).toBeVisible();
+  }
   await expect(page).toHaveURL(/\/$/);
 
   if (testInfo.project.name === "mobile") {
@@ -368,7 +374,9 @@ test("homepage variants persist into the product page and preorder displays pend
   await choice.click();
   await expect(choice).toHaveAttribute("aria-pressed", "true");
   await expect(card.locator(".orbea-bestseller-price strong")).toHaveText(`${new Intl.NumberFormat("ru-RU").format(variant.price)} ₽`);
-  await expect(card.locator(".orbea-bestseller-image img")).toHaveAttribute("src", variant.image!);
+  const selectedImage = await choice.locator("img").getAttribute("src");
+  expect(selectedImage).toBeTruthy();
+  await expect(card.locator(".orbea-bestseller-image img")).toHaveAttribute("src", selectedImage!);
   await card.getByRole("link", { name: "Выбрать вариант", exact: true }).click();
   await expect(page).toHaveURL(/sku-NS-69-500$/);
   await expect(page.locator(".product-variant-summary")).toContainText("SKU NS-69-500");

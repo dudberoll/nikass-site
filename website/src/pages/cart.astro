@@ -5,6 +5,7 @@ import StoreHeader from "../components/StoreHeader.astro";
 import { loadCatalogProducts } from "../data/catalog";
 import { optimizeCatalogImages } from "../data/catalog-images";
 import "../styles/global.css";
+import "../styles/checkout.css";
 
 const products = await optimizeCatalogImages(await loadCatalogProducts("all"));
 const apiUrl = new URL(import.meta.env.PUBLIC_API_URL ?? "http://localhost:3000");

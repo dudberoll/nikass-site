@@ -210,6 +210,9 @@ docker buildx build --platform linux/amd64 --load -f deploy/website-builder.Dock
 
 Передать образ на VPS штатным `docker save | gzip | ssh ... docker load`. Скопировать `website.env.example` в `/srv/nikass/website.env`, сохранив публичные ключи карт из текущей конфигурации website. Builder использует runtime.env для БД и WooCommerce; ключи никогда не попадают в статический DTO и браузерный bundle. Только builder получает `WEBSITE_PUBLISH_ROOT`, остальные процессы не должны иметь эту переменную. Никакого Docker socket или SSH-доступа контейнеру не требуется.
 
+Сборщик запускает Astro с `NODE_ENV=production`, чтобы React собирался в режиме публикации.
+Режим самого контейнера может оставаться `staging`.
+
 UID 1000 внутри builder должен иметь права записи только в каталог NIKASS: `releases`, `.builds` и замену `current` в `/var/www/nikass`. Проверить фактических владельцев перед выдачей прав; каталог NailsProfi не затрагивать. В `runtime.env` не задавать `WEBSITE_SOURCE_REVISION`: точный SHA закреплён в образе. Запуск после доставки обновлённого compose и обоих env-файлов:
 
 ```bash

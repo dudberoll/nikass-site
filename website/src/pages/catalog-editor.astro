@@ -9,6 +9,7 @@ import StoreHeader from "../components/StoreHeader.astro";
 import { loadCatalogProducts } from "../data/catalog";
 import { optimizeCatalogImages } from "../data/catalog-images";
 import "../styles/global.css";
+import "../styles/catalog-editor.css";
 
 const publicDirectory = fileURLToPath(new URL("../../public/", import.meta.url));
 const products = await optimizeCatalogImages((await loadCatalogProducts()).map((product) => {
