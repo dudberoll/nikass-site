@@ -94,8 +94,15 @@ test("ships the Astra homepage and every product route from the API snapshot", (
   }
 });
 
-test("prioritizes the homepage hero and defers images, cards and chat", () => {
+test("prioritizes the homepage logo and hero and defers images, cards and chat", () => {
   const html = readFileSync(resolve(dist, "index.html"), "utf8");
+  const logo = html.match(/<img[^>]*class="orbea-logo-image"[^>]*>/)?.[0];
+  assert.ok(logo);
+  assert.match(logo, /fetchpriority="high"/);
+  assert.match(logo, /width="396"/);
+  assert.match(logo, /height="146"/);
+  assert.match(html, /<link rel="preload" as="image" href="\/assets\/images\/nikass-smart-selection-logo\.webp" fetchpriority="high">/);
+
   const hero = html.match(/data-hero-position="0"[^>]*>\s*<span[^>]*>\s*(<img[^>]*>)/)?.[1];
   assert.ok(hero);
   assert.match(hero, /fetchpriority="high"/);
