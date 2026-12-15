@@ -67,13 +67,26 @@ export type ProductVariant = {
   sourceSlug?: string;
 };
 
+const ESS_SLUG = "sistema-hraneniya-energii-ess-10-240-vt-ch-6-2-kvt";
+
+export function catalogPriority(product: Product) {
+  if (product.slug === ESS_SLUG) return 0;
+  switch (product.category) {
+    case "Портативные зарядные станции": return 1;
+    case "Солнечные панели": return 2;
+    case VOLTAGE_INVERTER_CATEGORY: return 3;
+    case "Гибридные инверторы": return 4;
+    default: return 5;
+  }
+}
+
 export const HERO_CATEGORIES = [
+  { slug: "sistemy-hraneniya-energii", title: "СИСТЕМЫ ХРАНЕНИЯ ЭНЕРГИИ", label: "Системы хранения энергии", category: "Системы хранения энергии", seoTitle: "Системы хранения энергии — NIKASS", description: "Системы хранения энергии NIKASS объединяют запас аккумуляторов и инвертор для питания дома или объекта. Сравните ёмкость, выходную мощность и состав комплекта.", image: "/assets/images/category-energy-storage-ess.webp", icon: "/assets/images/category-icons/energy-storage-ess.webp" },
   { slug: "portativnye-zaryadnye-stantsii", title: "ПОРТАТИВНЫЕ ЗАРЯДНЫЕ СТАНЦИИ", label: "Портативные зарядные станции", category: "Портативные зарядные станции", seoTitle: "Портативные зарядные станции — NIKASS", description: "Портативные зарядные станции NIKASS обеспечивают резервное питание дома, в поездках и на даче. Сравните мощность, запас энергии и варианты подключения.", image: "/assets/images/category-portable-charging-stations.webp", icon: "/assets/images/category-icons/portable-charging-station.webp" },
   { slug: "agm-akkumulyatory", title: "AGM АККУМУЛЯТОРЫ", label: "AGM аккумуляторы", category: "AGM аккумуляторы", seoTitle: "AGM аккумуляторы — NIKASS", description: "AGM аккумуляторы NIKASS подходят для автономных систем и резервного питания. Подберите напряжение и ёмкость с учётом совместимости с инвертором и зарядным устройством.", image: "/assets/images/category-agm-batteries.webp", icon: "/assets/images/category-icons/agm-battery.webp" },
   { slug: "lifepo4-akkumulyatory", title: "LiFePO4 АККУМУЛЯТОРЫ", label: LIFEPO4_CATEGORY, category: LIFEPO4_CATEGORY, seoTitle: "LiFePO₄ аккумуляторы — NIKASS", description: "Литий-железо-фосфатные LiFePO₄ аккумуляторы NIKASS предназначены для систем накопления и автономного питания. Сверьте напряжение, ёмкость и допустимый ток.", image: "/assets/images/category-lifepo4-batteries.webp", icon: "/assets/images/category-icons/lifepo4-battery.webp" },
   { slug: "invertory-napryazheniya", title: "ИНВЕРТОРЫ НАПРЯЖЕНИЯ", label: VOLTAGE_INVERTER_CATEGORY, category: VOLTAGE_INVERTER_CATEGORY, seoTitle: "Автомобильные инверторы — NIKASS", description: "Автомобильные инверторы NIKASS преобразуют питание аккумулятора для подключённой техники. Выберите входное напряжение, мощность и форму выходного сигнала.", image: "/assets/images/category-automotive-inverters.webp", icon: "/assets/images/category-icons/automotive-inverter.webp" },
   { slug: "gibridnye-invertory", title: "ГИБРИДНЫЕ ИНВЕРТОРЫ", label: "Гибридные инверторы", category: "Гибридные инверторы", seoTitle: "Гибридные инверторы — NIKASS", description: "Гибридные инверторы NIKASS связывают солнечные панели, аккумуляторы и резервное питание. Сопоставьте мощность, число фаз и параметры солнечных входов с вашей системой.", image: "/assets/images/category-hybrid-inverters.webp", icon: "/assets/images/category-icons/hybrid-inverter.webp" },
-  { slug: "sistemy-hraneniya-energii", title: "СИСТЕМЫ ХРАНЕНИЯ ЭНЕРГИИ", label: "Системы хранения энергии", category: "Системы хранения энергии", seoTitle: "Системы хранения энергии — NIKASS", description: "Системы хранения энергии NIKASS объединяют запас аккумуляторов и инвертор для питания дома или объекта. Сравните ёмкость, выходную мощность и состав комплекта.", image: "/assets/images/category-energy-storage-ess.webp", icon: "/assets/images/category-icons/energy-storage-ess.webp" },
   { slug: "solnechnye-paneli", title: "СОЛНЕЧНЫЕ ПАНЕЛИ", label: "Солнечные панели", category: "Солнечные панели", seoTitle: "Солнечные панели — NIKASS", description: "Солнечные панели NIKASS подходят для зарядки станций и автономных систем. Сверьте мощность, рабочее напряжение, ток и разъёмы с входом оборудования.", image: "/assets/images/category-solar-panels.webp", icon: "/assets/images/category-icons/solar-panel.webp" },
   { slug: "powerbank", title: "POWERBANK", label: "POWERBANK", category: "POWERBANK", seoTitle: "Внешние аккумуляторы POWERBANK — NIKASS", description: "Внешние аккумуляторы NIKASS помогают заряжать телефон и другие устройства вне дома. Сравните ёмкость, мощность быстрой зарядки и доступные разъёмы.", image: "/assets/images/category-powerbanks.webp", icon: "/assets/images/category-icons/powerbank.webp" },
 ] as const;
@@ -239,7 +252,7 @@ const catalogModelGroups = [
   },
   {
     name: "Система хранения энергии ESS",
-    canonicalSlug: "sistema-hraneniya-energii-ess-10-240-vt-ch-6-2-kvt",
+    canonicalSlug: ESS_SLUG,
     memberSlugs: [
       "sistema-hraneniya-energii-ess-2-560-vt-ch-3-5-kvt",
       "sistema-hraneniya-energii-ess-5-120-vt-ch-6-2-kvt",
@@ -469,7 +482,13 @@ function mergeModelGroup(group: CatalogModelGroup, products: Product[]): Product
       return candidate ? [{ ...candidate, label: `${level} — ${power} Вт` }] : [];
     })
     : [...unique.values()])
-    .sort((left, right) => compareVariantLabels(left.label, right.label))
+    .sort((left, right) => {
+      if (group.canonicalSlug === ESS_SLUG) {
+        const availableFirst = Number(right.availability === "in-stock") - Number(left.availability === "in-stock");
+        if (availableFirst) return availableFirst;
+      }
+      return compareVariantLabels(left.label, right.label);
+    })
     .map(({ identity: _identity, ...variant }) => variant);
   const articles = [...new Set(products.flatMap((product) => detailRows(product.characteristics)
     .filter(([label]) => label === "Артикул" || label === "Дополнительные артикулы")

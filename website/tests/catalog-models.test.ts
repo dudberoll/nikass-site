@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { detailRows, displayProductSku, groupCatalogProducts, mapCatalogProduct, type CatalogApiProduct } from "../src/data/catalog";
+import { catalogPriority, detailRows, displayProductSku, groupCatalogProducts, mapCatalogProduct, type CatalogApiProduct } from "../src/data/catalog";
 import { emptyCatalogEdits, rowsForVariant } from "../src/data/catalog-editor";
 
 function source(slug: string, name: string, category: string, characteristics: Record<string, string>, sku: string, price: number) {
@@ -156,4 +156,26 @@ test("shows NS station labels while preserving the provider SKU", () => {
   assert.equal(displayProductSku(product), "NS-54");
   assert.match(product.characteristics, /Артикул: NS-54/);
   assert.equal(product.variants[0]?.sku, "SL-54");
+});
+
+test("catalog starts with available ESS models, stations, panels and inverters before UPS", () => {
+  const models = [
+    ["2-560-vt-ch-3-5-kvt", "YG2.5-3.5"],
+    ["5-120-vt-ch-6-2-kvt", "YG5-6.2"],
+    ["10-240-vt-ch-6-2-kvt", "YG10-6.2"],
+  ] as const;
+  const [ess] = groupCatalogProducts(models.map(([suffix, sku], index) => {
+    const product = source("sistema-hraneniya-energii-ess-" + suffix, "ESS " + suffix, "sistema-hraneniya-energii-ess", {}, sku, 100);
+    if (!index) product.variants[0].availability = "preorder";
+    return product;
+  }));
+  const items = ["sistema-hraneniya-energii-ess", "gibridnye-invertory", "invertory", "gibkie", "portativnye-stantsii"]
+    .map((category) => source(category, category, category, {}, category, 100));
+  items.push(ess);
+  items.sort((a, b) => catalogPriority(a) - catalogPriority(b));
+  assert.deepEqual(items.map((item) => item.category), [
+    "Системы хранения энергии", "Портативные зарядные станции", "Солнечные панели",
+    "Инверторы напряжения", "Гибридные инверторы", "Системы хранения энергии",
+  ]);
+  assert.deepEqual(ess.variants.map((item) => item.sku), ["YG5-6.2", "YG10-6.2", "YG2.5-3.5"]);
 });

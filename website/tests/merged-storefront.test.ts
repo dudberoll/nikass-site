@@ -100,22 +100,22 @@ test('homepage bestsellers use the first four Drive model series', () => {
 test('homepage hero exposes the supplied categories in the requested order', () => {
   assert.equal(HERO_CATEGORIES.length, 8)
   assert.deepEqual(HERO_CATEGORIES.map(({ title }) => title), [
+    'СИСТЕМЫ ХРАНЕНИЯ ЭНЕРГИИ',
     'ПОРТАТИВНЫЕ ЗАРЯДНЫЕ СТАНЦИИ',
     'AGM АККУМУЛЯТОРЫ',
     'LiFePO4 АККУМУЛЯТОРЫ',
     'ИНВЕРТОРЫ НАПРЯЖЕНИЯ',
     'ГИБРИДНЫЕ ИНВЕРТОРЫ',
-    'СИСТЕМЫ ХРАНЕНИЯ ЭНЕРГИИ',
     'СОЛНЕЧНЫЕ ПАНЕЛИ',
     'POWERBANK',
   ])
   assert.deepEqual(HERO_CATEGORIES.map(({ label }) => label), [
+    'Системы хранения энергии',
     'Портативные зарядные станции',
     'AGM аккумуляторы',
     'LiFePO₄ аккумуляторы',
     'Инверторы напряжения',
     'Гибридные инверторы',
-    'Системы хранения энергии',
     'Солнечные панели',
     'POWERBANK',
   ])

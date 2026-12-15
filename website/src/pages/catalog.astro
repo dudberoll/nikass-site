@@ -4,11 +4,12 @@ import StoreFooter from "../components/StoreFooter.astro";
 import StoreHeader from "../components/StoreHeader.astro";
 import CanonicalLink from "../components/CanonicalLink.astro";
 import OpenGraphMeta from "../components/OpenGraphMeta.astro";
-import { HERO_CATEGORIES, loadCatalogProducts } from "../data/catalog";
+import { catalogPriority, HERO_CATEGORIES, loadCatalogProducts } from "../data/catalog";
 import { optimizeCatalogImages } from "../data/catalog-images";
 import "../styles/global.css";
 
 const products = await optimizeCatalogImages(await loadCatalogProducts());
+products.sort((left, right) => catalogPriority(left) - catalogPriority(right));
 const categories = HERO_CATEGORIES;
 ---
 <!doctype html>

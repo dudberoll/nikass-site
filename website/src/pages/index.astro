@@ -61,7 +61,7 @@ const heroPosition = (index: number) => {
     <CanonicalLink />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="NIKASS — автономная энергия для дома, дороги и работы." />
-    <OpenGraphMeta title="NIKASS | Автономная энергия" description="NIKASS — автономная энергия для дома, дороги и работы." image={heroCategories[0].image} imageAlt="Портативные зарядные станции NIKASS" />
+    <OpenGraphMeta title="NIKASS | Автономная энергия" description="NIKASS — автономная энергия для дома, дороги и работы." image={heroCategories[0].image} imageAlt={heroCategories[0].label} />
     <script is:inline type="application/ld+json" set:html={serializeJsonLd({
       "@context": "https://schema.org",
       "@type": "Organization",
