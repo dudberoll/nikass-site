@@ -6,7 +6,7 @@ import OpenGraphMeta from "../../components/OpenGraphMeta.astro";
 import ProductStructuredData from "../../components/ProductStructuredData.astro";
 import ProductVariantSelector from "../../components/ProductVariantSelector";
 import { blogEntries } from "../../data/blog";
-import { DISCOUNTED_PRODUCTS_LABEL, DISCOUNTED_PRODUCTS_PATH, detailLines, detailRows, displayProductSku, getCatalogCategoryPath, getProductPrice, loadCatalogProducts, relatedProducts, type Product } from "../../data/catalog";
+import { ESS_SLUG, DISCOUNTED_PRODUCTS_LABEL, DISCOUNTED_PRODUCTS_PATH, detailLines, detailRows, displayProductSku, getCatalogCategoryPath, getProductPrice, loadCatalogProducts, relatedProducts, type Product } from "../../data/catalog";
 import { optimizeCatalogImages } from "../../data/catalog-images";
 import { productVariantPath } from "../../lib/product-variant-url";
 import { absoluteUrl } from "../../lib/seo";
@@ -42,7 +42,9 @@ const catalogPath = product.discounted ? DISCOUNTED_PRODUCTS_PATH : getCatalogCa
 const catalogLabel = product.discounted ? DISCOUNTED_PRODUCTS_LABEL : product.category;
 const productName = requestedSku && initialVariant ? `${product.name} — ${initialVariant.label}` : product.name;
 const productTitle = `${productName} — NIKASS`;
-const productDescription = (requestedSku && product.variantDescriptions?.[requestedSku]) || product.description;
+const isEss = product.slug === ESS_SLUG;
+const descriptionSku = isEss ? initialVariantSku : requestedSku;
+const productDescription = (descriptionSku && product.variantDescriptions?.[descriptionSku]) || product.description;
 const productImage = initialVariant?.image ?? product.image;
 const productImageSrcSet = initialVariant?.imageSrcSet ?? product.imageSrcSet;
 const breadcrumbItems = [
@@ -62,7 +64,8 @@ const articleSlugByCategory: Record<string, string> = {
   "Системы хранения энергии": "how-to-build-an-autonomous-system",
   POWERBANK: "charging-on-the-road",
 };
-const article = blogEntries.find((entry) => entry.slug === articleSlugByCategory[product.category]);
+const articleSlug = isEss ? "ess-dlya-doma-na-noch" : articleSlugByCategory[product.category];
+const article = blogEntries.find((entry) => entry.slug === articleSlug);
 const articleLink = article && `/blog/${article.slug}?from=${encodeURIComponent(productVariantPath(product, requestedSku))}`;
 ---
 
@@ -98,7 +101,7 @@ const articleLink = article && `/blog/${article.slug}?from=${encodeURIComponent(
           {product.demo && <p class="store-product-card-description">Тестовый экземпляр — для проверки каталога и корзины, без оформления заказа.</p>}
           <ProductVariantSelector {product} {initialVariantSku} client:load />
           {product.defectDescription && <div class="product-description"><h2>Причина уценки</h2><p>{product.defectDescription}</p></div>}
-          {(productDescription || product.variantDescriptions || article) && <div class="product-description" data-product-description-section hidden={!productDescription && !article}><h2>Описание</h2><p data-product-description hidden={!productDescription}>{productDescription}</p>{article && articleLink && <><p class="product-article-teaser">{article.summary}</p><a class="store-primary-button" href={articleLink} data-product-article-link>Смотреть полностью</a></>}</div>}
+          {(productDescription || product.variantDescriptions || article) && <div class="product-description" data-product-description-section hidden={!productDescription && !article}><h2>Описание</h2><p data-product-description hidden={!productDescription}>{productDescription}</p>{article && articleLink && <><p class="product-article-teaser">{article.summary}</p><a class="store-primary-button" href={articleLink} data-product-article-link>{isEss ? "Читать полностью" : "Смотреть полностью"}</a></>}</div>}
         </div>
       </section>
 

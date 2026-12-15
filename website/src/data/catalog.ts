@@ -67,7 +67,13 @@ export type ProductVariant = {
   sourceSlug?: string;
 };
 
-const ESS_SLUG = "sistema-hraneniya-energii-ess-10-240-vt-ch-6-2-kvt";
+export const ESS_SLUG = "sistema-hraneniya-energii-ess-10-240-vt-ch-6-2-kvt";
+
+const essDescriptions: Record<string, string> = {
+  "YG5-6.2": "В YG5-6.2 аккумулятор LiFePO₄ на 5,12 кВт·ч и инвертор на 6,2 кВт. Если вечером отключат свет, от аккумулятора смогут работать холодильник, освещение, роутер и автоматика котла.",
+  "YG10-6.2": "В YG10-6.2 вдвое больше энергии, чем в YG5-6.2. Аккумулятор LiFePO₄ на 10,24 кВт·ч пригодится при долгих отключениях, когда нужно питать дом до утра. Мощность инвертора — 6,2 кВт.",
+  "YG2.5-3.5": "YG2.5-3.5 объединяет аккумулятор LiFePO₄ на 2,56 кВт·ч и инвертор на 3,5 кВт. Подойдёт для коротких отключений, когда важно сохранить освещение, интернет и питание холодильника.",
+};
 
 export function catalogPriority(product: Product) {
   if (product.slug === ESS_SLUG) return 0;
@@ -381,6 +387,7 @@ export function mapCatalogProduct(product: CatalogApiProduct, articles: readonly
   const variants = product.variants.map((variant) => ({ ...variant, image: variant.image ?? image, sourceSlug: product.slug }));
   const primary = variants[0];
   if (!primary) throw new Error(`Catalog product ${product.slug} has no variants`);
+  const description = stripHtml(product.description || product.shortDescription);
   const article = articles[0] ?? primary.sku;
   const characteristicLines = Object.entries(product.characteristics)
       .filter(([label]) => label !== "Артикул")
@@ -399,7 +406,9 @@ export function mapCatalogProduct(product: CatalogApiProduct, articles: readonly
     } : {}),
     price: primary.price,
     ...(primary.oldPrice !== undefined ? { oldPrice: primary.oldPrice } : {}),
-    description: normalize(stripHtml(product.description || product.shortDescription)),
+    description: normalize(description === "Предзаказ. Материалы ожидаются." || !description
+      ? essDescriptions[primary.sku] ?? description
+      : description),
     cardDescription: normalize(stripHtml(product.shortDescription)),
     packageContents: normalize(product.packageContents.join("\n")),
     warranty: normalize(product.warranty ?? ""),

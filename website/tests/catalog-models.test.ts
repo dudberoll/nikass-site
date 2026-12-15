@@ -179,3 +179,13 @@ test("catalog starts with available ESS models, stations, panels and inverters b
   ]);
   assert.deepEqual(ess.variants.map((item) => item.sku), ["YG5-6.2", "YG10-6.2", "YG2.5-3.5"]);
 });
+
+test("ESS cards replace the pre-order placeholder but preserve written WooCommerce descriptions", () => {
+  const product = {
+    slug: "sistema-hraneniya-energii-ess-5-120-vt-ch-6-2-kvt", name: "ESS", category: "sistema-hraneniya-energii-ess",
+    images: [], characteristics: {}, packageContents: [], shortDescription: "",
+    variants: [{ sku: "YG5-6.2", label: "Основной вариант", price: 153800, availability: "in-stock" as const }],
+  };
+  assert.match(mapCatalogProduct({ ...product, description: "<p>Предзаказ. Материалы ожидаются.</p>" }).description, /5,12 кВт·ч/);
+  assert.equal(mapCatalogProduct({ ...product, description: "Новое описание" }).description, "Новое описание");
+});
