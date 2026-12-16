@@ -129,11 +129,12 @@ test("keeps ESS and UPS as separate WooCommerce model cards", () => {
 
   const grouped = groupCatalogProducts(products);
   const ess = grouped[0]!;
-  for (const fixedSku of ["YG5-6.2", "YG10-6.2"]) {
-    const html = renderToStaticMarkup(createElement(ProductCard, { product: ess, fixedSku, appearance: "bestseller" }));
-    assert.ok(html.includes(`/catalog/${ess.slug}/sku-${fixedSku}`));
-    assert.ok(html.includes(ess.variants.find(item => item.sku === fixedSku)!.label));
-    assert.ok(!html.includes("Выберите вариант"));
+  for (const initialSku of ["YG5-6.2", "YG10-6.2"]) {
+    const html = renderToStaticMarkup(createElement(ProductCard, { product: ess, initialSku, appearance: "bestseller" }));
+    assert.ok(html.includes(`/catalog/${ess.slug}/sku-${initialSku}`));
+    assert.ok(html.includes(ess.variants.find(item => item.sku === initialSku)!.label));
+    assert.ok(html.includes("Выберите вариант"));
+    assert.equal(html.match(/aria-pressed="true"/g)?.length, 1);
   }
   assert.deepEqual(grouped.map((product) => [product.name, product.variants.length]), [
     ["Система хранения энергии ESS", 3],

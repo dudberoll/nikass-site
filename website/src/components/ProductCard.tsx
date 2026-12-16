@@ -4,11 +4,11 @@ import RestockRequest from "./RestockRequest";
 import { applyProductAvailability, useCatalogAvailability } from "../lib/catalog-availability";
 import { productVariantPath } from "../lib/product-variant-url";
 
-export default function ProductCard({ product: cachedProduct, fixedSku, appearance = "catalog" }: { product: Product; fixedSku?: string; appearance?: "catalog" | "bestseller" }) {
+export default function ProductCard({ product: cachedProduct, initialSku, appearance = "catalog" }: { product: Product; initialSku?: string; appearance?: "catalog" | "bestseller" }) {
   const { stock } = useCatalogAvailability();
   const product = useMemo(() => applyProductAvailability(cachedProduct, stock), [cachedProduct, stock]);
-  const [chosenSku, setSelectedSku] = useState<string>();
-  const selectedSku = fixedSku ?? chosenSku;
+  const [selectedSku, setSelectedSku] = useState(initialSku);
+  const variantsId = `product-variants-${product.slug}${initialSku ? `-${initialSku}` : ""}`;
   const [variantsExpanded, setExpanded] = useState(false);
   const bestseller = appearance === "bestseller";
   const Heading = bestseller ? "h3" : "h2";
@@ -26,16 +26,16 @@ export default function ProductCard({ product: cachedProduct, fixedSku, appearan
     <div className={bestseller ? "orbea-bestseller-copy" : "store-product-card-body"}>
       <p className="store-product-category">{product.category}</p>
       {product.demo && <p className="store-product-card-description">Тестовый экземпляр</p>}
-      <Heading><a href={productHref}>{product.name}{fixedSku && variant && ` ${variant.label}`}</a></Heading>
+      <Heading><a href={productHref}>{product.name}</a></Heading>
       {!bestseller && description && <p className="store-product-card-description">{description}</p>}
-      {!fixedSku && product.variants.length > 1 && <>
+      {product.variants.length > 1 && <>
         <p className="store-product-variant-label">Выберите вариант</p>
-        <div id={`product-variants-${product.slug}`} className={`store-product-variant-options${variantsExpanded ? "" : " is-collapsed"}`} role="group" aria-label={`Варианты товара ${product.name}`}>
+        <div id={variantsId} className={`store-product-variant-options${variantsExpanded ? "" : " is-collapsed"}`} role="group" aria-label={`Варианты товара ${product.name}`}>
           {product.variants.map((item) => <button type="button" className={`store-product-variant-choice${item.sku === selectedSku ? " is-selected" : ""}`} aria-label={`${item.label}, ${formatVariantPrice(item)}`} aria-pressed={item.sku === selectedSku} onClick={() => setSelectedSku(item.sku)} key={item.sku}>
             <img src={item.image ?? product.image} srcSet={item.imageSrcSet ?? product.imageSrcSet} sizes="90px" alt="" loading="lazy" />
             <span>{item.label}</span>
           </button>)}
-          {moreVariantsOnPhone && <button type="button" className={`store-product-variant-more${moreVariantsOnDesktop ? " is-visible-desktop" : ""} is-visible-phone`} aria-label={variantsExpanded ? "Свернуть варианты" : "Показать ещё варианты"} aria-controls={`product-variants-${product.slug}`} aria-expanded={variantsExpanded} onClick={() => setExpanded(!variantsExpanded)}>
+          {moreVariantsOnPhone && <button type="button" className={`store-product-variant-more${moreVariantsOnDesktop ? " is-visible-desktop" : ""} is-visible-phone`} aria-label={variantsExpanded ? "Свернуть варианты" : "Показать ещё варианты"} aria-controls={variantsId} aria-expanded={variantsExpanded} onClick={() => setExpanded(!variantsExpanded)}>
             <span className="store-product-variant-more-count">
               {variantsExpanded ? "−" : <><span className="store-product-variant-more-count-desktop">+{product.variants.length - 4}</span><span className="store-product-variant-more-count-phone">+{product.variants.length - 2}</span></>}
             </span>
@@ -47,7 +47,7 @@ export default function ProductCard({ product: cachedProduct, fixedSku, appearan
       {managerOnly && <p className="store-product-card-description">Заказ через менеджера</p>}
       <div className={bestseller ? "store-product-bottom orbea-bestseller-price" : "store-product-bottom"}><strong>{price.label}</strong>{price.oldPriceLabel && <del>{price.oldPriceLabel}</del>}</div>
       {variant && <RestockRequest product={product} variant={variant} showTrigger={Boolean(restock)} key={variant.sku} />}
-      {!restock && <a className="store-add-button" href={productHref}>{fixedSku ? "Подробнее" : "Выбрать вариант"}</a>}
+      {!restock && <a className="store-add-button" href={productHref}>Выбрать вариант</a>}
     </div>
   </article>;
 }
