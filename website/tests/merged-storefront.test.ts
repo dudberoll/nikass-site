@@ -93,7 +93,7 @@ test('homepage CTA contracts use the system builder and chat widget', () => {
 })
 
 test('homepage bestsellers show ESS capacities before NS-69 and NS-93', () => {
-  const block = homepage.slice(homepage.indexOf('const bestSellerSlugs'), homepage.indexOf('const heroCategories'))
+  const block = homepage.slice(homepage.indexOf('const bestSellerSlugs'), homepage.indexOf('const heroSlides'))
   assert.deepEqual([...block.matchAll(/"([^"]+)"|ESS_SLUG/g)].map(match => match[1] ?? match[0]), [
     'sistema-hraneniya-energii-ess-5-120-vt-ch-6-2-kvt',
     'ESS_SLUG',
@@ -102,7 +102,7 @@ test('homepage bestsellers show ESS capacities before NS-69 and NS-93', () => {
   ])
 })
 
-test('homepage hero exposes the supplied categories in the requested order', () => {
+test('catalog retains category order and hero links to ESS variants', () => {
   assert.equal(HERO_CATEGORIES.length, 8)
   assert.deepEqual(HERO_CATEGORIES.map(({ title }) => title), [
     'СИСТЕМЫ ХРАНЕНИЯ ЭНЕРГИИ',
@@ -124,12 +124,12 @@ test('homepage hero exposes the supplied categories in the requested order', () 
     'Солнечные панели',
     'POWERBANK',
   ])
-  assert.match(homepage, /const heroCategories = HERO_CATEGORIES/)
+  assert.ok(homepage.includes('productVariantPath(ess, variant.sku)'))
   assert.match(homepage, /const heroInitialIndex = 0/)
   assert.doesNotMatch(homepage, /heroProducts/)
   assert.match(homepage, /class="orbea-hero-products"/)
   assert.match(homepage, /class="orbea-hero-product-name"/)
-  assert.match(homepage, /href=\{getCatalogCategoryPath\(category\.category\)\}/)
+  assert.ok(homepage.includes('href={slide.href}'))
   assert.match(homepage, /data-hero-previous/)
   assert.match(homepage, /data-hero-next/)
   assert.match(homepage, /pointerdown/)

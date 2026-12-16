@@ -1,5 +1,5 @@
 ---
-import { Image } from "astro:assets";
+import { productVariantPath } from "../lib/product-variant-url";
 import "../styles/global.css";
 import ProductCard from "../components/ProductCard";
 import AboutSection from "../components/AboutSection.astro";
@@ -45,16 +45,23 @@ const stationSlugs = [
   "portativnaya-zaryadnaya-stantsiya-150-vt-48000-mah-153-6wh",
 ];
 const bestSellers = stationSlugs.flatMap((slug) => products.filter((product) => product.slug === slug));
-const heroCategories = HERO_CATEGORIES;
-const heroImages = import.meta.glob<ImageMetadata>("../../public/assets/images/category-*.webp", {
-  eager: true,
-  import: "default",
-});
-const formatHeroTitle = (title: string) => title.replace("LiFePO4", "LiFePO₄");
+const heroSlides = ess ? storageCards.map((variant) => {
+  const large = variant.sourceSlug === ESS_SLUG;
+  const capacity = `${large ? "10,24" : "5,12"} кВт·ч`;
+  return {
+    large,
+    capacity,
+    title: `Системы хранения энергии\n${capacity}`,
+    image: large ? "/assets/images/hero-ess-1024.webp" : "/assets/images/hero-ess-512.webp",
+    href: productVariantPath(ess, variant.sku),
+  };
+}) : [];
+// Keep a hidden slide beyond each neighbour for continuous movement in either direction.
+const heroLoop = heroSlides.length > 1 ? [...heroSlides, ...heroSlides, ...heroSlides] : heroSlides;
 const heroInitialIndex = 0;
 const heroPosition = (index: number) => {
   let position = index - heroInitialIndex;
-  if (position > heroCategories.length / 2) position -= heroCategories.length;
+  if (position > heroLoop.length / 2) position -= heroLoop.length;
   return position;
 };
 ---
@@ -68,7 +75,7 @@ const heroPosition = (index: number) => {
     <CanonicalLink />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="NIKASS — автономная энергия для дома, дороги и работы." />
-    <OpenGraphMeta title="NIKASS | Автономная энергия" description="NIKASS — автономная энергия для дома, дороги и работы." image={heroCategories[0].image} imageAlt={heroCategories[0].label} />
+    <OpenGraphMeta title="NIKASS | Автономная энергия" description="NIKASS — автономная энергия для дома, дороги и работы." image={HERO_CATEGORIES[0].image} imageAlt={HERO_CATEGORIES[0].label} />
     <script is:inline type="application/ld+json" set:html={serializeJsonLd({
       "@context": "https://schema.org",
       "@type": "Organization",
@@ -97,45 +104,38 @@ const heroPosition = (index: number) => {
               <a class="orbea-button orbea-button-dark" href="#custom"><span class="hero-desktop-label">Подобрать решение</span><span class="hero-mobile-label">Помочь с выбором</span></a>
             </div>
           </div>
-          <div class="orbea-hero-products" role="region" aria-roledescription="карусель" aria-label="Категории товаров" data-hero-carousel>
-            <p class="orbea-hero-current-category" data-hero-current-category>{formatHeroTitle(heroCategories[heroInitialIndex].title)}</p>
-            <button class="orbea-hero-arrow orbea-hero-arrow-previous" type="button" aria-label="Предыдущая категория" aria-controls="hero-products-viewport" data-hero-previous>
+          {heroSlides.length > 0 && <div class="orbea-hero-products" role="region" aria-roledescription="карусель" aria-label="Системы хранения энергии ESS" data-hero-carousel data-count={heroSlides.length}>
+            <p class="orbea-hero-current-category">Система хранения<br />энергии <span data-hero-capacity>{heroSlides[0]?.capacity}</span></p>
+            <button class="orbea-hero-arrow orbea-hero-arrow-previous" type="button" aria-label="Предыдущая модель" aria-controls="hero-products-viewport" data-hero-previous>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
             </button>
             <div class="orbea-hero-products-viewport" id="hero-products-viewport" data-hero-viewport>
-            {heroCategories.map((category, index) => (
+            {heroLoop.map((slide, index) => (
               <a
                 class="orbea-hero-product-card"
-                href={getCatalogCategoryPath(category.category)}
-                aria-label={`${index === heroInitialIndex ? "Открыть" : "Показать"} категорию «${formatHeroTitle(category.title)}»`}
+                href={slide.href}
+                aria-label={`Открыть ${slide.title}`}
                 aria-current={index === heroInitialIndex ? "true" : undefined}
                 aria-hidden={Math.abs(heroPosition(index)) > 1 ? "true" : undefined}
                 tabindex={Math.abs(heroPosition(index)) > 1 ? -1 : undefined}
                 data-hero-product
-                data-product-name={formatHeroTitle(category.title)}
+                data-product-name={slide.title}
+                data-capacity={slide.capacity}
                 data-hero-position={heroPosition(index)}
               >
                 <span class="orbea-hero-product-media">
-                  <Image
-                    src={heroImages[`../../public${category.image}`]!}
-                    alt={formatHeroTitle(category.title)}
-                    width={960}
-                    widths={[320, 640, 960, 1440]}
-                    sizes="(max-width: 767px) 67vw, (max-width: 1023px) 42vw, 660px"
-                    format="webp"
-                    priority={index === heroInitialIndex}
-                    fetchpriority={index === heroInitialIndex ? "high" : "low"}
-                  />
+                  <img class:list={{ "is-large": slide.large }} src={slide.image} alt={slide.title} width="1440" height="960"
+                    fetchpriority={index === heroInitialIndex ? "high" : "auto"} />
                 </span>
-                <span class="orbea-hero-product-name">{category.title === "ПОРТАТИВНЫЕ ЗАРЯДНЫЕ СТАНЦИИ" ? <>ПОРТАТИВНЫЕ<br />ЗАРЯДНЫЕ СТАНЦИИ</> : category.title === "СИСТЕМЫ ХРАНЕНИЯ ЭНЕРГИИ" ? <><span>СИСТЕМЫ ХРАНЕНИЯ</span><span>ЭНЕРГИИ</span></> : formatHeroTitle(category.title)}</span>
+                <span class="orbea-hero-product-name">{slide.title}</span>
               </a>
             ))}
             </div>
-            <button class="orbea-hero-arrow orbea-hero-arrow-next" type="button" aria-label="Следующая категория" aria-controls="hero-products-viewport" data-hero-next>
+            <button class="orbea-hero-arrow orbea-hero-arrow-next" type="button" aria-label="Следующая модель" aria-controls="hero-products-viewport" data-hero-next>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>
             </button>
-            <span class="sr-only" aria-live="polite" data-hero-status>{formatHeroTitle(heroCategories[heroInitialIndex].title)}, {heroInitialIndex + 1} из {heroCategories.length}</span>
-          </div>
+            <span class="sr-only" aria-live="polite" data-hero-status>{heroSlides[0]?.title}, {heroInitialIndex + 1} из {heroSlides.length}</span>
+          </div>}
         </section>
 
         <section class="orbea-bestsellers" id="bestsellers">
@@ -267,10 +267,11 @@ const heroPosition = (index: number) => {
     <script is:inline>
       const heroCarousel = document.querySelector("[data-hero-carousel]");
       if (heroCarousel) {
+        const slideCount = Number(heroCarousel.dataset.count);
         const heroItems = [...heroCarousel.querySelectorAll("[data-hero-product]")];
         const heroViewport = heroCarousel.querySelector("[data-hero-viewport]");
         const heroStatus = heroCarousel.querySelector("[data-hero-status]");
-        const heroCurrentCategory = heroCarousel.querySelector("[data-hero-current-category]");
+        const heroCapacity = heroCarousel.querySelector("[data-hero-capacity]");
         let heroIndex = heroItems.findIndex((item) => item.dataset.heroPosition === "0");
         let heroPointerStart;
         let suppressHeroClick = false;
@@ -303,13 +304,13 @@ const heroPosition = (index: number) => {
             const active = position === 0;
             const visible = Math.abs(position) <= 1;
             item.dataset.heroPosition = String(position);
-            item.setAttribute("aria-label", `${active ? "Открыть" : "Показать"} ${item.dataset.productName}`);
-            item.toggleAttribute("aria-current", active);
-            item.toggleAttribute("aria-hidden", !visible);
+            item.setAttribute("aria-label", `Открыть ${item.dataset.productName}`);
+            item.setAttribute("aria-current", String(active));
+            item.setAttribute("aria-hidden", String(!visible));
             item.tabIndex = visible ? 0 : -1;
           });
-          heroStatus.textContent = `${heroItems[heroIndex].dataset.productName}, ${heroIndex + 1} из ${heroItems.length}`;
-          if (heroCurrentCategory) heroCurrentCategory.textContent = heroItems[heroIndex].dataset.productName;
+          heroStatus.textContent = `${heroItems[heroIndex].dataset.productName}, ${heroIndex % slideCount + 1} из ${slideCount}`;
+          if (heroCapacity) heroCapacity.textContent = heroItems[heroIndex].dataset.capacity;
         };
 
         const finishHeroAutoAdvance = (event) => {
@@ -321,12 +322,9 @@ const heroPosition = (index: number) => {
         heroCarousel.addEventListener("animationend", finishHeroAutoAdvance);
         heroCarousel.querySelector("[data-hero-previous]").addEventListener("click", () => { cancelHeroAutoAdvance(); updateHero(heroIndex - 1); });
         heroCarousel.querySelector("[data-hero-next]").addEventListener("click", () => { cancelHeroAutoAdvance(); updateHero(heroIndex + 1); });
-        heroItems.forEach((item, index) => item.addEventListener("click", (event) => {
+        heroItems.forEach((item) => item.addEventListener("click", (event) => {
           cancelHeroAutoAdvance();
-          if (suppressHeroClick || index !== heroIndex) {
-            event.preventDefault();
-            if (!suppressHeroClick) updateHero(index);
-          }
+          if (suppressHeroClick) event.preventDefault();
         }));
         heroCarousel.addEventListener("keydown", (event) => {
           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;

@@ -286,35 +286,35 @@ test("solution CTA points to the system builder", async ({ page }, testInfo) => 
   await expect(page).toHaveURL(/\/#custom$/);
 });
 
-test("hero carousel centers a side product before opening it", async ({ page }, testInfo) => {
+test("hero carousel alternates ESS variants in both directions and opens the pictured SKU", async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-
-  const carousel = page.getByRole("region", { name: "Категории товаров" });
-  const products = carousel.locator("[data-hero-product]");
-  await expect(products).toHaveCount(8);
-
-  const sideProduct = carousel.locator('[data-hero-position="1"]');
-  const target = await sideProduct.getAttribute("href");
-  const targetProduct = carousel.locator(`[data-hero-product][href="${target}"]`);
-  await targetProduct.click();
-
-  await expect(targetProduct).toHaveAttribute("data-hero-position", "0");
+  const carousel = page.getByRole("region", { name: "Системы хранения энергии ESS" });
+  const center = carousel.locator('[data-hero-position="0"]');
+  const sides = carousel.locator('[data-hero-position="-1"], [data-hero-position="1"]');
+  const checkSlides = async (active: string, adjacent: string) => {
+    await expect(center).toHaveAttribute("href", new RegExp("/sku-" + active + "$"));
+    await expect(sides).toHaveCount(2);
+    for (const side of [sides.first(), sides.last()]) {
+      await expect(side).toHaveAttribute("href", new RegExp("/sku-" + adjacent + "$"));
+    }
+  };
+  await checkSlides("YG5-6.2", "YG10-6.2");
+  await carousel.locator("[data-hero-next]").click();
+  await checkSlides("YG10-6.2", "YG5-6.2");
+  await carousel.locator("[data-hero-previous]").click();
+  await checkSlides("YG5-6.2", "YG10-6.2");
   if (testInfo.project.name === "mobile") {
-    await expect(carousel.locator("[data-hero-current-category]")).toHaveText((await targetProduct.getAttribute("data-product-name"))!);
-  } else {
-    await expect(targetProduct.locator(".orbea-hero-product-name")).toBeVisible();
+    const viewport = carousel.locator("[data-hero-viewport]");
+    await viewport.dispatchEvent("pointerdown", { clientX: 300, pointerType: "touch" });
+    await viewport.dispatchEvent("pointerup", { clientX: 100, pointerType: "touch" });
+    await checkSlides("YG10-6.2", "YG5-6.2");
+    await page.waitForTimeout(400);
   }
-  await expect(page).toHaveURL(/\/$/);
-
-  if (testInfo.project.name === "mobile") {
-    await carousel.locator("[data-hero-viewport]").dispatchEvent("pointerdown", { clientX: 300, pointerType: "touch" });
-    await carousel.locator("[data-hero-viewport]").dispatchEvent("pointerup", { clientX: 100, pointerType: "touch" });
-    await expect(targetProduct).toHaveAttribute("data-hero-position", "-1");
-    return;
-  }
-
-  await targetProduct.click();
+  const target = await center.getAttribute("href");
+  await center.click();
   await expect(page).toHaveURL(target!);
+  await expect(page.locator(".product-variant-options a.is-selected")).toHaveAttribute("href", target!);
 });
 
 test("consultation CTA opens the chat widget", async ({ page }) => {
