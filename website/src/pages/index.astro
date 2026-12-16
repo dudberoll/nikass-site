@@ -9,7 +9,7 @@ import CookieNotice from "../components/CookieNotice.astro";
 import CanonicalLink from "../components/CanonicalLink.astro";
 import OpenGraphMeta from "../components/OpenGraphMeta.astro";
 import StoreChat from "../components/StoreChat.astro";
-import { getCatalogCategoryPath, HERO_CATEGORIES, loadCatalogProducts } from "../data/catalog";
+import { ESS_SLUG, getCatalogCategoryPath, HERO_CATEGORIES, loadCatalogProducts } from "../data/catalog";
 import { optimizeCatalogImages } from "../data/catalog-images";
 import { storyEntries } from "../data/blog";
 import { CONTACT_DETAILS } from "../data/contacts";
@@ -32,13 +32,19 @@ const footerGroups = [
   { title: "Поддержка", links: [{ label: "Оплата и доставка", href: "/payment-and-delivery" }, { label: "Политика возврата", href: "/return-policy" }, { label: "Сервисный центр", href: "/service-center" }] },
 ];
 
+const ess = products.find((product) => product.slug === ESS_SLUG);
 const bestSellerSlugs = [
+  "sistema-hraneniya-energii-ess-5-120-vt-ch-6-2-kvt",
+  ESS_SLUG,
+];
+const storageCards = ess ? bestSellerSlugs.flatMap((slug) =>
+  ess.variants.find((variant) => variant.sourceSlug === slug) ?? []
+) : [];
+const stationSlugs = [
   "portativnaya-zaryadnaya-stantsiya-150-vt-48000-mah",
   "portativnaya-zaryadnaya-stantsiya-150-vt-48000-mah-153-6wh",
-  "portativnaya-zaryadnaya-stantsiya-150-vt-48000-mah-2",
-  "portativnaya-elektrostantsiya-168000-mah-600w",
 ];
-const bestSellers = bestSellerSlugs.flatMap((slug) => products.filter((product) => product.slug === slug));
+const bestSellers = stationSlugs.flatMap((slug) => products.filter((product) => product.slug === slug));
 const heroCategories = HERO_CATEGORIES;
 const heroImages = import.meta.glob<ImageMetadata>("../../public/assets/images/category-*.webp", {
   eager: true,
@@ -144,6 +150,7 @@ const heroPosition = (index: number) => {
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
             </button>
             <div class="orbea-bestsellers-grid" data-bestsellers-viewport>
+            {ess && storageCards.map((variant) => <ProductCard product={ess} fixedSku={variant.sku} appearance="bestseller" client:visible={{ rootMargin: "200px" }} />)}
             {bestSellers.map((product) => <ProductCard product={product} appearance="bestseller" client:visible={{ rootMargin: "200px" }} />)}
             </div>
             <button class="orbea-hero-arrow orbea-bestsellers-arrow orbea-bestsellers-arrow-next" type="button" aria-label="Следующие хиты продаж" data-bestsellers-next>

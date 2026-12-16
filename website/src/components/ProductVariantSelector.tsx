@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useState, type MouseEvent } from "react";
 
-import { AVAILABILITY_LABELS, isVariantManagerOnly, displayProductSku, formatPrice, formatVariantPrice, getSelectedVariant, isVariantAddable, type Product } from "../data/catalog";
+import { ESS_SLUG, AVAILABILITY_LABELS, isVariantManagerOnly, displayProductSku, formatPrice, formatVariantPrice, getSelectedVariant, isVariantAddable, type Product } from "../data/catalog";
 import { addCartItem, readCart, saveCart } from "../lib/cart";
 import { productVariantPath, selectedVariantSku } from "../lib/product-variant-url";
 import { productStructuredData, serializeJsonLd } from "../lib/seo";
@@ -69,7 +69,10 @@ export default function ProductVariantSelector({ product: cachedProduct, initial
       <p className="manager-order-notice-copy"><strong>Заказ через менеджера</strong></p>
     </div>}
     <h2 id="variant-title">Вариант</h2>
-    {product.variants.length > 1 && <div className="product-variant-options">{product.variants.map((item) => <a href={productVariantPath(product, item.sku)} className={item.sku === variant.sku ? "is-selected" : ""} aria-current={item.sku === variant.sku ? "true" : undefined} onClick={(event) => selectVariant(event, item.sku)} key={item.sku}><span>{item.label}</span><small>{displayProductSku(product, item.sku)}</small><strong>{formatVariantPrice(item)}{item.salesMode === "manager" && item.availability !== "preorder" && <span className="product-variant-tax"> — включая НДС 22%</span>}</strong></a>)}</div>}
+    {product.variants.length > 1 && <div className="product-variant-options">
+      {product.variants.map((item) => <a href={productVariantPath(product, item.sku)} className={item.sku === variant.sku ? "is-selected" : ""} aria-current={item.sku === variant.sku ? "true" : undefined} onClick={(event) => selectVariant(event, item.sku)} key={item.sku}><span>{item.label}</span><small>{displayProductSku(product, item.sku)}</small><strong>{formatVariantPrice(item)}{item.salesMode === "manager" && item.availability !== "preorder" && <span className="product-variant-tax"> — включая НДС 22%</span>}</strong></a>)}
+      {product.slug === ESS_SLUG && <ManagerContactDialog product={product} variant={variant} wholesale />}
+    </div>}
     <div className="product-variant-summary">
       <span>{variant.label} · SKU {displayProductSku(product, variant.sku)}</span>
       <strong>{formatVariantPrice(variant)}</strong>

@@ -4,10 +4,11 @@ import RestockRequest from "./RestockRequest";
 import { applyProductAvailability, useCatalogAvailability } from "../lib/catalog-availability";
 import { productVariantPath } from "../lib/product-variant-url";
 
-export default function ProductCard({ product: cachedProduct, appearance = "catalog" }: { product: Product; appearance?: "catalog" | "bestseller" }) {
+export default function ProductCard({ product: cachedProduct, fixedSku, appearance = "catalog" }: { product: Product; fixedSku?: string; appearance?: "catalog" | "bestseller" }) {
   const { stock } = useCatalogAvailability();
   const product = useMemo(() => applyProductAvailability(cachedProduct, stock), [cachedProduct, stock]);
-  const [selectedSku, setSelectedSku] = useState<string>();
+  const [chosenSku, setSelectedSku] = useState<string>();
+  const selectedSku = fixedSku ?? chosenSku;
   const [variantsExpanded, setExpanded] = useState(false);
   const bestseller = appearance === "bestseller";
   const Heading = bestseller ? "h3" : "h2";
@@ -25,9 +26,9 @@ export default function ProductCard({ product: cachedProduct, appearance = "cata
     <div className={bestseller ? "orbea-bestseller-copy" : "store-product-card-body"}>
       <p className="store-product-category">{product.category}</p>
       {product.demo && <p className="store-product-card-description">Тестовый экземпляр</p>}
-      <Heading><a href={productHref}>{product.name}</a></Heading>
+      <Heading><a href={productHref}>{product.name}{fixedSku && variant && ` ${variant.label}`}</a></Heading>
       {!bestseller && description && <p className="store-product-card-description">{description}</p>}
-      {product.variants.length > 1 && <>
+      {!fixedSku && product.variants.length > 1 && <>
         <p className="store-product-variant-label">Выберите вариант</p>
         <div id={`product-variants-${product.slug}`} className={`store-product-variant-options${variantsExpanded ? "" : " is-collapsed"}`} role="group" aria-label={`Варианты товара ${product.name}`}>
           {product.variants.map((item) => <button type="button" className={`store-product-variant-choice${item.sku === selectedSku ? " is-selected" : ""}`} aria-label={`${item.label}, ${formatVariantPrice(item)}`} aria-pressed={item.sku === selectedSku} onClick={() => setSelectedSku(item.sku)} key={item.sku}>
@@ -46,7 +47,7 @@ export default function ProductCard({ product: cachedProduct, appearance = "cata
       {managerOnly && <p className="store-product-card-description">Заказ через менеджера</p>}
       <div className={bestseller ? "store-product-bottom orbea-bestseller-price" : "store-product-bottom"}><strong>{price.label}</strong>{price.oldPriceLabel && <del>{price.oldPriceLabel}</del>}</div>
       {variant && <RestockRequest product={product} variant={variant} showTrigger={Boolean(restock)} key={variant.sku} />}
-      {!restock && <a className="store-add-button" href={productHref}>Выбрать вариант</a>}
+      {!restock && <a className="store-add-button" href={productHref}>{fixedSku ? "Подробнее" : "Выбрать вариант"}</a>}
     </div>
   </article>;
 }

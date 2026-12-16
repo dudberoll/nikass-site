@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ProductVariantSelector from '../src/components/ProductVariantSelector';
-import { selectCatalogProducts } from '../src/data/catalog';
+import { ESS_SLUG, selectCatalogProducts } from '../src/data/catalog';
 import { catalogSnapshot } from '../src/data/catalog-snapshot';
 import { addCartItem } from '../src/lib/cart';
 
@@ -20,4 +20,13 @@ test('manager panels stay outside the cart while available ordinary models can b
   }
   const panel = products.find(p => p.variants.some(v => v.sku === 'SP-450'))!;
   assert.deepEqual(addCartItem([], panel, 'SP-450'), []);
+});
+
+test('ESS offers wholesale contact after three retail variants', () => {
+  const product = selectCatalogProducts(catalogSnapshot).find(p => p.slug === ESS_SLUG)!;
+  const html = renderToStaticMarkup(<ProductVariantSelector product={product} />);
+  assert.equal(product.variants.length, 3);
+  assert.ok(html.indexOf('Оптовые условия') > html.lastIndexOf('href="/catalog/'));
+  assert.ok(html.includes('от 3 штук'));
+  assert.ok(html.includes('Связаться с менеджером</strong>'));
 });

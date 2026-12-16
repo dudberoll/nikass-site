@@ -92,9 +92,14 @@ test('homepage CTA contracts use the system builder and chat widget', () => {
   assert.match(chatWidget, /aria-label="Открыть чат" data-chat-restore/)
 })
 
-test('homepage bestsellers use the first four Drive model series', () => {
-  assert.match(homepage, /const bestSellerSlugs = \[[\s\S]*?portativnaya-zaryadnaya-stantsiya-150-vt-48000-mah[\s\S]*?portativnaya-zaryadnaya-stantsiya-150-vt-48000-mah-153-6wh[\s\S]*?portativnaya-zaryadnaya-stantsiya-150-vt-48000-mah-2[\s\S]*?portativnaya-elektrostantsiya-168000-mah-600w/)
-  assert.match(homepage, /const bestSellers = bestSellerSlugs\.flatMap\(/)
+test('homepage bestsellers show ESS capacities before NS-69 and NS-93', () => {
+  const block = homepage.slice(homepage.indexOf('const bestSellerSlugs'), homepage.indexOf('const heroCategories'))
+  assert.deepEqual([...block.matchAll(/"([^"]+)"|ESS_SLUG/g)].map(match => match[1] ?? match[0]), [
+    'sistema-hraneniya-energii-ess-5-120-vt-ch-6-2-kvt',
+    'ESS_SLUG',
+    'portativnaya-zaryadnaya-stantsiya-150-vt-48000-mah',
+    'portativnaya-zaryadnaya-stantsiya-150-vt-48000-mah-153-6wh',
+  ])
 })
 
 test('homepage hero exposes the supplied categories in the requested order', () => {

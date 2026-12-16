@@ -1,3 +1,6 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ProductCard from "../src/components/ProductCard";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -125,6 +128,13 @@ test("keeps ESS and UPS as separate WooCommerce model cards", () => {
   ];
 
   const grouped = groupCatalogProducts(products);
+  const ess = grouped[0]!;
+  for (const fixedSku of ["YG5-6.2", "YG10-6.2"]) {
+    const html = renderToStaticMarkup(createElement(ProductCard, { product: ess, fixedSku, appearance: "bestseller" }));
+    assert.ok(html.includes(`/catalog/${ess.slug}/sku-${fixedSku}`));
+    assert.ok(html.includes(ess.variants.find(item => item.sku === fixedSku)!.label));
+    assert.ok(!html.includes("Выберите вариант"));
+  }
   assert.deepEqual(grouped.map((product) => [product.name, product.variants.length]), [
     ["Система хранения энергии ESS", 3],
     ["Источники бесперебойного питания UPS", 2],
