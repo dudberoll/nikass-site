@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { cdekParcelsResponseSchema, type CartReviewRequest, type OrderQuoteRequest, type OrderTotals } from '@web-app-demo/contracts'
+import { catalogModelForSlug, cdekParcelsResponseSchema, type CartReviewRequest, type OrderQuoteRequest, type OrderTotals } from '@web-app-demo/contracts'
 import { OrderFailure, type OrderProvider, type PaidOrderProvider, type PaymentOrderProvider } from '../application/ports'
 
 const minor = z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER))
@@ -12,7 +12,7 @@ const cartSchema = z.object({
   shipping_rates: z.array(z.object({ package_id: z.number().int(), shipping_rates: z.array(z.object({ rate_id: z.string(), price: minor, method_id: z.string() })) })).default([]),
   errors: z.array(z.unknown()).default([]),
 })
-const productsSchema = z.array(z.object({ id: z.number().int().positive(), slug: z.string(), sku: z.string(), type: z.string().optional(), stock_status: stockStatus, weight: measure, dimensions: dimensionsSchema }))
+const productsSchema = z.array(z.object({ id: z.number().int().positive(), slug: z.string(), name: z.string().trim().min(1).optional(), sku: z.string(), type: z.string().optional(), stock_status: stockStatus, weight: measure, dimensions: dimensionsSchema }))
 const variationsSchema = z.array(z.object({ id: z.number().int().positive(), sku: z.string(), stock_status: stockStatus, weight: measure, dimensions: dimensionsSchema }))
 const shippingSettingsSchema = z.array(z.object({ id: z.string(), value: z.unknown() }).passthrough())
 const orderMoney = z.string().regex(/^\d+(?:\.\d{1,2})?$/).transform((value) => {
@@ -124,7 +124,7 @@ export function createWooCommerceOrders(config: Config, fetchImpl: (url: URL, in
     }
 
     if (status !== 'instock') throw new OrderFailure('invalid', 'Товара сейчас нет в наличии. Удалите его из корзины и оставьте заявку о поступлении.')
-    return { productId: product.id, variationId, weight, dimensions: packageDimensions }
+    return { productId: product.id, name: product.name, variationId, weight, dimensions: packageDimensions }
   }
   const productIdInStock = async (item: OrderQuoteRequest['cart']['items'][number]) => {
     const product = await productReferenceInStock(item)
@@ -213,12 +213,13 @@ export function createWooCommerceOrders(config: Config, fetchImpl: (url: URL, in
     })
     const lineItems = await Promise.all(totals.items.map(async (line) => {
       const item = input.cart.items.find(({ sku }) => sku === line.sku)
-      if (!item) throw new OrderFailure('invalid', 'Состав заказа изменился. Проверьте заказ заново.')
+      const wooLine = fresh.items.find((entry) => entry.sku === line.sku)
+      if (!item || !wooLine) throw new OrderFailure('invalid', 'Состав заказа изменился. Проверьте заказ заново.')
       const product = await productReferenceInStock(item)
       return {
         product_id: product.productId,
         ...(product.variationId ? { variation_id: product.variationId } : {}),
-        name: line.name,
+        name: displayProductName(wooLine.name),
         quantity: line.quantity,
         total: (line.totalMinor / 100).toFixed(2),
       }
@@ -269,8 +270,12 @@ export function createWooCommerceOrders(config: Config, fetchImpl: (url: URL, in
       const first = await request(storeUrl('cart'), undefined, session)
       if (!session.cartToken) throw new OrderFailure('unavailable', 'Магазин не создал корзину.')
       if (z.object({ items: z.array(z.unknown()) }).parse(first.data).items.length) throw new OrderFailure('unavailable', 'Магазин вернул непустую новую корзину.')
+      const catalogNames = new Map<string, string>()
       for (const item of input.cart.items) {
-        const id = await productIdInStock(item)
+        const product = await productReferenceInStock(item)
+        const id = product.variationId ?? product.productId
+        const name = catalogModelForSlug(item.slug)?.name ?? product.name
+        if (name) catalogNames.set(item.sku, name)
         await request(storeUrl('cart/add-item'), { id, quantity: item.quantity }, session)
       }
       let cart = parseCart((await request(storeUrl('cart/update-customer'), addresses(input), session)).data)
@@ -283,7 +288,7 @@ export function createWooCommerceOrders(config: Config, fetchImpl: (url: URL, in
       if (cart.totals.total_shipping !== 0 || cart.totals.total_shipping_tax !== 0) throw new OrderFailure('unavailable', 'Бесплатная доставка не настроена.')
       if (cart.items.length !== input.cart.items.length || input.cart.items.some((line) => !cart.items.some((item) => item.sku === line.sku && item.quantity === line.quantity))) throw new OrderFailure('invalid', 'Состав корзины изменился.')
       return { cartToken: session.cartToken!, totals: {
-        currency: 'RUB', items: cart.items.map((item) => ({ sku: item.sku, name: displayProductName(item.name), quantity: item.quantity, totalMinor: item.totals.line_total + item.totals.line_total_tax })),
+        currency: 'RUB', items: cart.items.map((item) => ({ sku: item.sku, name: displayProductName(catalogNames.get(item.sku) ?? item.name), quantity: item.quantity, totalMinor: item.totals.line_total + item.totals.line_total_tax })),
         discountMinor: cart.totals.total_discount + cart.totals.total_discount_tax,
         shippingMinor: 0, totalMinor: cart.totals.total_price,
       } }

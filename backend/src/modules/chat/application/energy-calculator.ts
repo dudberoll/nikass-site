@@ -9,6 +9,7 @@ export type EnergyDevice = {
 }
 
 export type EnergyBudgetInput = {
+  systemType?: 'portable' | 'home_ess'
   stationCapacityWh?: number
   stationMaxOutputW?: number
   devices?: readonly EnergyDevice[]
@@ -16,8 +17,12 @@ export type EnergyBudgetInput = {
 
 export function shouldUseEnergyTool(messages: readonly { role: string; content: string }[]) {
   const latestUserMessage = [...messages].reverse().find((message) => message.role === 'user')?.content ?? ''
-  return /хватит|проработ|время\s+работ|на\s+сколько.*(?:хват|работ)|автономн|рассчит/i.test(latestUserMessage)
-    && /станци|ватт|вт|wh|втч|мощн|телефон|телевиз|ноутбук|холодиль|кот[её]л|насос|фен|ламп/i.test(latestUserMessage)
+  const energySubject = /станци|систем|ess|накопител|аккумулятор|yg\d|ватт|вт|wh|втч|мощн|телефон|телевиз|ноутбук|холодиль|кот[её]л|насос|фен|ламп/i
+  const energyIntent = /хватит|проработ|время\s+работ|на\s+сколько.*(?:хват|работ)|автономн|рассчит|подбер|подбор|выбрать|выбор/i
+  if (energyIntent.test(latestUserMessage) && energySubject.test(latestUserMessage)) return true
+  const previous = messages.slice(-5, -1).map((message) => message.content).join(' ')
+  return /\d/.test(latestUserMessage) && /вт|wh|час|\bч\b|прибор|холодиль|кот[её]л|насос/i.test(latestUserMessage)
+    && energyIntent.test(previous) && energySubject.test(previous)
 }
 
 export type EnergyBudget = {
@@ -32,7 +37,7 @@ export type EnergyBudget = {
   assumptions: {
     usableFraction: number
     inverterEfficiency: number
-  }
+  } | { totalAvailableFraction: number }
 } | {
   status: 'insufficient_data'
   missing: string[]
@@ -72,7 +77,13 @@ export function calculateEnergyBudget(input: EnergyBudgetInput): EnergyBudget {
     peakLoadW += powerW * quantity
   }
 
-  const availableWh = stationCapacityWh * DEFAULT_USABLE_FRACTION * DEFAULT_INVERTER_EFFICIENCY
+  if (input.systemType !== undefined && input.systemType !== 'home_ess' && input.systemType !== 'portable') throw new RangeError('unknown systemType')
+  const assumptions = input.systemType === 'home_ess'
+    ? { totalAvailableFraction: 0.8 }
+    : { usableFraction: DEFAULT_USABLE_FRACTION, inverterEfficiency: DEFAULT_INVERTER_EFFICIENCY }
+  const availableWh = stationCapacityWh * (input.systemType === 'home_ess'
+    ? 0.8
+    : DEFAULT_USABLE_FRACTION * DEFAULT_INVERTER_EFFICIENCY)
   const outputLimitExceeded = stationMaxOutputW === undefined ? null : peakLoadW > stationMaxOutputW
   const energyInsufficient = allDurationsProvided && requiredWh > availableWh
   const missingOutputLimit = outputLimitExceeded === null && !energyInsufficient
@@ -82,8 +93,8 @@ export function calculateEnergyBudget(input: EnergyBudgetInput): EnergyBudget {
     availableWh,
     peakLoadW,
     runtimeHours: peakLoadW > 0 ? availableWh / peakLoadW : null,
-    fits: !allDurationsProvided || energyInsufficient
-      ? (energyInsufficient ? false : null)
+    fits: !allDurationsProvided || energyInsufficient || outputLimitExceeded
+      ? (energyInsufficient || outputLimitExceeded ? false : null)
       : outputLimitExceeded === false ? true : null,
     outputLimitExceeded,
     ...(!allDurationsProvided || missingOutputLimit ? {
@@ -92,10 +103,7 @@ export function calculateEnergyBudget(input: EnergyBudgetInput): EnergyBudget {
         ...(missingOutputLimit ? ['stationMaxOutputW'] : []),
       ],
     } : {}),
-    assumptions: {
-      usableFraction: DEFAULT_USABLE_FRACTION,
-      inverterEfficiency: DEFAULT_INVERTER_EFFICIENCY,
-    },
+    assumptions,
   }
 }
 

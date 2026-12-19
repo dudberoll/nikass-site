@@ -19,12 +19,53 @@ test('sends the system prompt and conversation to a chat-completions endpoint', 
   await expect(provider.respond([{ role: 'user', content: 'Нужна станция для дома.' }])).resolves.toBe('Подберу решение.')
   expect(request).toEqual({
     model: 'test-model',
-    max_tokens: 512,
+    max_tokens: 1024,
     messages: [
       { role: 'system', content: 'Ты консультант NIKASS.' },
       { role: 'user', content: 'Нужна станция для дома.' },
     ],
   })
+})
+
+test('retries a truncated response and never exposes the incomplete text', async () => {
+  const budgets: number[] = []
+  const provider = createChatCompletionsProvider({
+    apiKey: 'test-key', apiUrl: 'https://ai.example.test/v1/chat/completions', model: 'test-model',
+    requestTimeoutMs: 1_000, systemPrompt: 'Консультант',
+    fetchImpl: async (_input, init) => {
+      budgets.push(JSON.parse(String(init?.body)).max_tokens)
+      return Response.json({ choices: [{ finish_reason: budgets.length === 1 ? 'length' : 'stop', message: { content: budgets.length === 1 ? 'Обрезанный' : 'Полный ответ.' } }] })
+    },
+  })
+  await expect(provider.respond([{ role: 'user', content: 'Помогите' }])).resolves.toBe('Полный ответ.')
+  expect(budgets).toEqual([1024, 2048])
+})
+
+test('fails safely if the retry is also truncated', async () => {
+  let calls = 0
+  const provider = createChatCompletionsProvider({
+    apiKey: 'test-key', apiUrl: 'https://ai.example.test/v1/chat/completions', model: 'test-model',
+    requestTimeoutMs: 1_000, systemPrompt: 'Консультант',
+    fetchImpl: async () => { calls++; return Response.json({ choices: [{ finish_reason: 'length', message: { content: 'Часть ответа' } }] }) },
+  })
+  await expect(provider.respond([{ role: 'user', content: 'Помогите' }])).rejects.toMatchObject({ kind: 'invalid_response' })
+  expect(calls).toBe(2)
+})
+
+test('retries a truncated tool call before parsing its incomplete arguments', async () => {
+  let calls = 0
+  const provider = createChatCompletionsProvider({
+    apiKey: 'test-key', apiUrl: 'https://ai.example.test/v1/chat/completions', model: 'test-model',
+    requestTimeoutMs: 1_000, systemPrompt: 'Консультант',
+    fetchImpl: async () => {
+      calls++
+      if (calls === 1) return Response.json({ choices: [{ finish_reason: 'length', message: { tool_calls: [{ id: 'partial', function: { name: 'calculate_energy_budget', arguments: '{' } }] } }] })
+      if (calls === 2) return Response.json({ choices: [{ finish_reason: 'tool_calls', message: { tool_calls: [{ id: 'complete', type: 'function', function: { name: 'calculate_energy_budget', arguments: JSON.stringify({ stationCapacityWh: 5120, systemType: 'home_ess', devices: [{ name: 'нагрузка', powerW: 200, hours: 12 }] }) } }] } }] })
+      return Response.json({ choices: [{ finish_reason: 'stop', message: { content: 'Расчёт готов.' } }] })
+    },
+  })
+  await expect(provider.respond([{ role: 'user', content: 'Рассчитайте ESS' }], { useEnergyTool: true })).resolves.toBe('Расчёт готов.')
+  expect(calls).toBe(3)
 })
 
 test('offers the energy calculator only for a routed energy question and uses its result', async () => {

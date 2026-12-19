@@ -93,6 +93,14 @@ export function createChatCompletionsProvider({
       }
 
       async function complete(messagesToSend: readonly ApiMessage[], offerEnergyTool: boolean) {
+        const first = await requestCompletion(messagesToSend, offerEnergyTool, 1024)
+        if (!isTruncated(first)) return first
+        const retry = await requestCompletion(messagesToSend, offerEnergyTool, 2048)
+        if (isTruncated(retry)) throw new ChatFailure('invalid_response', 'AI provider returned a truncated reply')
+        return retry
+      }
+
+      async function requestCompletion(messagesToSend: readonly ApiMessage[], offerEnergyTool: boolean, maxTokens: number) {
         const requestController = new AbortController()
         const timeout = setTimeout(() => requestController.abort(), requestTimeoutMs)
         try {
@@ -104,7 +112,7 @@ export function createChatCompletionsProvider({
             },
             body: JSON.stringify({
               model,
-              max_tokens: 512,
+              max_tokens: maxTokens,
               messages: messagesToSend,
               ...(offerEnergyTool ? {
                 tools: [energyCalculatorTool],
@@ -122,6 +130,13 @@ export function createChatCompletionsProvider({
       }
     },
   }
+}
+
+function isTruncated(payload: unknown) {
+  if (!payload || typeof payload !== 'object') return false
+  const choices = (payload as { choices?: unknown }).choices
+  const choice = Array.isArray(choices) ? choices[0] : null
+  return Boolean(choice && typeof choice === 'object' && (choice as { finish_reason?: unknown }).finish_reason === 'length')
 }
 
 function deriveTranscriptionUrl(apiUrl: string) {
@@ -155,12 +170,13 @@ const energyCalculatorTool = {
   type: 'function',
   function: {
     name: 'calculate_energy_budget',
-    description: 'Рассчитать запас энергии станции для списка устройств. Не угадывай отсутствующие характеристики.',
+    description: 'Рассчитать ориентировочный запас энергии одной выбранной системы для списка устройств. Не угадывай отсутствующие характеристики.',
     parameters: {
       type: 'object',
       additionalProperties: false,
       required: ['devices'],
       properties: {
+        systemType: { type: 'string', enum: ['portable', 'home_ess'], description: 'home_ess для домашних систем YG2.5-3.5, YG5-6.2 и YG10-6.2; portable для портативных станций.' },
         stationCapacityWh: { type: 'number', description: 'Ёмкость станции в Wh из карточки или инструкции.' },
         stationMaxOutputW: { type: 'number', description: 'Номинальная выходная мощность станции в W; без неё совместимость по пиковой нагрузке не подтверждается.' },
         devices: {

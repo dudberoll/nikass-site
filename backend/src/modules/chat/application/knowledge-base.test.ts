@@ -27,3 +27,12 @@ test('includes website payment, delivery and return terms with their conditions'
     'Не обещай', 'не принимает обращения',
   ]) expect(prompt).toContain(term)
 })
+
+test('grounds home ESS selection in all three models and the shared product card', () => {
+  const prompt = buildChatSystemPrompt('')
+  for (const fact of [
+    'YG2.5-3.5: батарея LiFePO4 2560 Wh', 'YG5-6.2: 5120 Wh и 6200 W',
+    'YG10-6.2: 10240 Wh и 6200 W', '/catalog/sistema-hraneniya-energii-ess-10-240-vt-ch-6-2-kvt',
+    'пусковые параметры', 'home_ess', 'условный общий запас', 'назови конкретную модель',
+  ]) expect(prompt).toContain(fact)
+})

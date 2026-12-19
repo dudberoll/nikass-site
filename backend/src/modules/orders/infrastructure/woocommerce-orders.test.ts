@@ -244,3 +244,29 @@ test('checks the selected Woo variation stock status, not only its parent', asyn
   await expect(provider.quote(input)).rejects.toThrow('Товара сейчас нет в наличии')
   expect(addCalls).toBe(0)
 })
+
+for (const [slug, model] of [
+  ['portativnaya-elektrostantsiya-168000-mah-600w', 'NS-63'],
+  ['portativnaya-zaryadnaya-stantsiya-150-vt-48000-mah', 'NS-69'],
+  ['portativnaya-zaryadnaya-stantsiya-300-w-72000-mah', 'NS-69'],
+] as const) {
+  test(`uses the storefront name for ${slug} without renaming the WooCommerce order line`, async () => {
+    const name = 'Источник бесперебойного питания'
+    let orderName: string | undefined
+    let reads = 0
+    const provider = createWooCommerceOrders(config, async (url, init) => {
+      if (url.pathname.endsWith('/products')) return Response.json([{ id: 1, slug, name, sku: 'S1', stock_status: 'instock' }])
+      if (url.pathname.endsWith('/orders')) {
+        orderName = JSON.parse(String(init?.body)).line_items[0].name
+        return Response.json({ id: 12, number: 'N-12', status: 'pending' })
+      }
+      return Response.json(url.pathname.endsWith('/cart') && reads++ === 0 ? { items: [] } :
+        { ...cart, items: [{ ...cart.items[0], name }] }, { headers: { 'Cart-Token': 'private-cart' } })
+    })
+    const request = { ...input, cart: { ...input.cart, items: [{ slug, sku: 'S1', quantity: 2 }] } }
+    const quote = await provider.quote(request)
+    expect(quote.totals.items[0]?.name).toBe(`Портативная зарядная станция ${model}`)
+    await provider.submit(quote.cartToken, request, quote.totals)
+    expect(orderName).toBe(name)
+  })
+}

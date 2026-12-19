@@ -1,6 +1,27 @@
 import { expect, test } from 'bun:test'
 
-import { calculateEnergyBudget } from './energy-calculator'
+import { calculateEnergyBudget, shouldUseEnergyTool } from './energy-calculator'
+
+test('estimates home ESS energy with the article’s explicit 20% allowance', () => {
+  const result = calculateEnergyBudget({ systemType: 'home_ess', stationCapacityWh: 5120, stationMaxOutputW: 6200, devices: [{ name: 'нагрузка', powerW: 200, hours: 12 }] })
+  if (result.status !== 'ok') throw new Error('expected a calculation result')
+  expect(result.availableWh).toBe(4096)
+  expect(result.requiredWh).toBe(2400)
+  expect(result.runtimeHours).toBeCloseTo(20.48)
+})
+
+test('rejects excessive output even when stored energy is sufficient', () => {
+  const result = calculateEnergyBudget({ stationCapacityWh: 5120, stationMaxOutputW: 3500, devices: [{ name: 'чайник', powerW: 4000, hours: 0.1 }] })
+  if (result.status !== 'ok') throw new Error('expected a calculation result')
+  expect(result.fits).toBe(false)
+})
+
+test('offers calculation for ESS selection and a numeric follow-up, but not a new unrelated question', () => {
+  expect(shouldUseEnergyTool([{ role: 'user', content: 'Подбери ESS для дома: 200 Вт на 12 часов' }])).toBe(true)
+  const history = [{ role: 'user', content: 'Подбери ESS для дома' }, { role: 'assistant', content: 'Какая нагрузка и на сколько часов?' }]
+  expect(shouldUseEnergyTool([...history, { role: 'user', content: '200 Вт на 12 часов' }])).toBe(true)
+  expect(shouldUseEnergyTool([...history, { role: 'user', content: 'Как оформить доставку?' }])).toBe(false)
+})
 
 test('calculates several devices with battery reserve and inverter losses', () => {
   const result = calculateEnergyBudget({
