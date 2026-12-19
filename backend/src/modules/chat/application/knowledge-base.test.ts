@@ -36,3 +36,12 @@ test('grounds home ESS selection in all three models and the shared product card
     'пусковые параметры', 'home_ess', 'условный общий запас', 'назови конкретную модель',
   ]) expect(prompt).toContain(fact)
 })
+
+test('allows a clearly conditional product example before clarifying the customer’s needs', () => {
+  const prompt = buildChatSystemPrompt('')
+  expect(prompt).toContain('предварительный пример')
+  expect(prompt).toContain('условный сценарий')
+  expect(prompt).toContain('карточку даже до завершения уточнений')
+  expect(prompt).toContain('не подтверждай совместимость')
+  expect(prompt).not.toContain('На этапе уточнений не добавляй ссылки на товары')
+})
