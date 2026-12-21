@@ -46,7 +46,7 @@ export default function ProductCard({ product: cachedProduct, initialSku, appear
       </>}
       <span className={`product-availability is-${availability}`} aria-live="polite">{AVAILABILITY_LABELS[availability]}</span>
       {managerOnly && <p className="store-product-card-description">Заказ через менеджера</p>}
-      <div className={bestseller ? "store-product-bottom orbea-bestseller-price" : "store-product-bottom"}><strong>{price.label}</strong>{price.oldPriceLabel && <del>{price.oldPriceLabel}</del>}</div>
+      <div className={bestseller ? "store-product-bottom orbea-bestseller-price" : "store-product-bottom"}><strong className={bestseller && price.oldPriceLabel ? "product-sale-price" : undefined}>{price.label}</strong>{price.oldPriceLabel && <del>{price.oldPriceLabel}</del>}</div>
       {variant && <RestockRequest product={product} variant={variant} showTrigger={Boolean(restock)} key={variant.sku} />}
       {!restock && <a className="store-add-button" href={productHref}>Выбрать вариант</a>}
     </div>

@@ -70,12 +70,12 @@ export default function ProductVariantSelector({ product: cachedProduct, initial
     </div>}
     <h2 id="variant-title">Вариант</h2>
     {product.variants.length > 1 && <div className="product-variant-options">
-      {product.variants.map((item) => <a href={productVariantPath(product, item.sku)} className={item.sku === variant.sku ? "is-selected" : ""} aria-current={item.sku === variant.sku ? "true" : undefined} onClick={(event) => selectVariant(event, item.sku)} key={item.sku}><span>{item.label}</span><small>{displayProductSku(product, item.sku)}</small><span className="product-variant-option-price"><strong>{formatVariantPrice(item)}{item.salesMode === "manager" && item.availability !== "preorder" && <span className="product-variant-tax"> — включая НДС 22%</span>}</strong>{item.availability !== "preorder" && item.oldPrice !== undefined && item.oldPrice > item.price && <del>{formatPrice(item.oldPrice)}</del>}</span></a>)}
+      {product.variants.map((item) => <a href={productVariantPath(product, item.sku)} className={item.sku === variant.sku ? "is-selected" : ""} aria-current={item.sku === variant.sku ? "true" : undefined} onClick={(event) => selectVariant(event, item.sku)} key={item.sku}><span>{item.label}</span><small>{displayProductSku(product, item.sku)}</small><span className="product-variant-option-price"><strong className={item.availability !== "preorder" && item.oldPrice !== undefined && item.oldPrice > item.price ? "product-sale-price" : undefined}>{formatVariantPrice(item)}{item.salesMode === "manager" && item.availability !== "preorder" && <span className="product-variant-tax"> — включая НДС 22%</span>}</strong>{item.availability !== "preorder" && item.oldPrice !== undefined && item.oldPrice > item.price && <del>{formatPrice(item.oldPrice)}</del>}</span></a>)}
       {product.slug === ESS_SLUG && <ManagerContactDialog product={product} variant={variant} wholesale />}
     </div>}
     <div className="product-variant-summary">
       <span>{variant.label} · SKU {displayProductSku(product, variant.sku)}</span>
-      <strong>{formatVariantPrice(variant)}</strong>
+      <strong className={variant.availability !== "preorder" && variant.oldPrice !== undefined && variant.oldPrice > variant.price ? "product-sale-price" : undefined}>{formatVariantPrice(variant)}</strong>
       {variant.availability !== "preorder" && variant.oldPrice && <del>{formatPrice(variant.oldPrice)}</del>}
       <span className={`product-availability is-${variant.availability}`} aria-live="polite">{AVAILABILITY_LABELS[variant.availability]}</span>
     </div>
