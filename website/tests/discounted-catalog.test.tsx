@@ -19,6 +19,35 @@ const discounted: CatalogApiProduct = {
   variants: [{ sku: "STATION-OUTLET-1", label: "Основной вариант", price: 8000, oldPrice: 10000, availability: "in-stock" }],
 };
 
+test("shows the supplied ESS previous prices on bestseller cards and selected product pages", () => {
+  for (const [slug, sku, price, oldPrice] of [
+    ["sistema-hraneniya-energii-ess-5-120-vt-ch-6-2-kvt", "YG5-6.2", 126900, 153800],
+    ["sistema-hraneniya-energii-ess-10-240-vt-ch-6-2-kvt", "YG10-6.2", 181300, 212600],
+  ] as const) {
+    const source = { ...regular, slug, variants: [{ sku, label: "Основной вариант", price, availability: "in-stock" as const }] };
+    const product = selectCatalogProducts([source], { [slug]: [] })[0]!;
+    for (const markup of [renderToStaticMarkup(<ProductCard product={product} initialSku={sku} appearance="bestseller" />), renderToStaticMarkup(<ProductVariantSelector product={product} initialVariantSku={sku} />)]) {
+      assert.match(markup, new RegExp(`<del>${String(oldPrice).slice(0, 3)}\\s${String(oldPrice).slice(3)} ₽</del>`));
+    }
+    const changed = selectCatalogProducts([{ ...source, variants: [{ ...source.variants[0]!, price: price + 1 }] }], { [slug]: [] })[0]!;
+    assert.equal(changed.variants[0]?.oldPrice, undefined);
+    const authoritative = selectCatalogProducts([{ ...source, variants: [{ ...source.variants[0]!, oldPrice: oldPrice + 100 }] }], { [slug]: [] })[0]!;
+    assert.equal(authoritative.variants[0]?.oldPrice, oldPrice + 100);
+  }
+});
+
+test("shows each previous price in the variant choices, but not for preorders", () => {
+  const product = selectCatalogProducts([{ ...regular, variants: [
+    { sku: "SMALL", label: "Меньшая", price: 126900, oldPrice: 153800, availability: "in-stock" },
+    { sku: "LARGE", label: "Большая", price: 181300, oldPrice: 212600, availability: "in-stock" },
+    { sku: "WAIT", label: "Ожидается", price: 100, oldPrice: 200, availability: "preorder" },
+  ] }], { station: [] })[0]!;
+  const choices = renderToStaticMarkup(<ProductVariantSelector product={product} />).split('class="product-variant-summary"')[0]!;
+  assert.match(choices, /<del>153\s800 ₽<\/del>/);
+  assert.match(choices, /<del>212\s600 ₽<\/del>/);
+  assert.doesNotMatch(choices, /200 ₽/);
+});
+
 test("preorder prices are pending in cards and variant details", () => {
   const product = selectCatalogProducts([{ ...regular, variants: [
     { sku: "WAIT", label: "Ожидается", price: 100, oldPrice: 200, availability: "preorder" },

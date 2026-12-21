@@ -4,7 +4,7 @@ import RestockRequest from "./RestockRequest";
 import { applyProductAvailability, useCatalogAvailability } from "../lib/catalog-availability";
 import { productVariantPath } from "../lib/product-variant-url";
 
-export default function ProductCard({ product: cachedProduct, initialSku, appearance = "catalog" }: { product: Product; initialSku?: string; appearance?: "catalog" | "bestseller" }) {
+export default function ProductCard({ product: cachedProduct, initialSku, appearance = "catalog", promotion = false }: { product: Product; initialSku?: string; appearance?: "catalog" | "bestseller"; promotion?: boolean }) {
   const { stock } = useCatalogAvailability();
   const product = useMemo(() => applyProductAvailability(cachedProduct, stock), [cachedProduct, stock]);
   const [selectedSku, setSelectedSku] = useState(initialSku);
@@ -22,6 +22,7 @@ export default function ProductCard({ product: cachedProduct, initialSku, appear
   const restock = variant && !isVariantManagerOnly(variant) && variant.availability === "preorder" && (product.variants.length === 1 || Boolean(selectedSku));
   const managerOnly = selectedSku ? variant && isVariantManagerOnly(variant) : product.variants.some(isVariantManagerOnly);
   return <article className={bestseller ? "orbea-bestseller-card" : "store-product-card"} data-product-card data-variant-count={product.variants.length}>
+    {promotion && <span className="orbea-bestseller-promotion">Акция</span>}
     <a className={bestseller ? "orbea-bestseller-image" : "store-product-image"} href={productHref}><img src={variant?.image ?? product.image} srcSet={variant?.imageSrcSet ?? product.imageSrcSet} sizes={bestseller ? "(max-width: 900px) 45vw, 260px" : "(max-width: 900px) calc((100vw - 56px) / 2), (max-width: 1200px) 24vw, 300px"} alt={product.name} loading="lazy" /></a>
     <div className={bestseller ? "orbea-bestseller-copy" : "store-product-card-body"}>
       <p className="store-product-category">{product.category}</p>

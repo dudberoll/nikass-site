@@ -237,7 +237,17 @@ export function mapCatalogProduct(product: CatalogApiProduct, articles: readonly
   const category = categoryLabel(product.category, product.name);
   const normalize = category === PORTABLE_STATION_CATEGORY ? normalizeStationText : (value: string) => value;
   const image = product.images[0] ?? "/assets/images/gear-menu.webp";
-  const variants = product.variants.map((variant) => ({ ...variant, image: variant.image ?? image, sourceSlug: product.slug }));
+  const promotionPrices: Record<string, { sku: string; price: number; oldPrice: number }> = {
+    "sistema-hraneniya-energii-ess-5-120-vt-ch-6-2-kvt": { sku: "YG5-6.2", price: 126900, oldPrice: 153800 },
+    "sistema-hraneniya-energii-ess-10-240-vt-ch-6-2-kvt": { sku: "YG10-6.2", price: 181300, oldPrice: 212600 },
+  };
+  const promotion = promotionPrices[product.slug];
+  const variants = product.variants.map((variant) => ({
+    ...variant,
+    ...(variant.oldPrice === undefined && promotion?.sku === variant.sku && promotion.price === variant.price ? { oldPrice: promotion.oldPrice } : {}),
+    image: variant.image ?? image,
+    sourceSlug: product.slug,
+  }));
   const primary = variants[0];
   if (!primary) throw new Error(`Catalog product ${product.slug} has no variants`);
   const description = stripHtml(product.description || product.shortDescription);

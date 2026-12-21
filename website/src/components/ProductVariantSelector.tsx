@@ -70,7 +70,7 @@ export default function ProductVariantSelector({ product: cachedProduct, initial
     </div>}
     <h2 id="variant-title">Вариант</h2>
     {product.variants.length > 1 && <div className="product-variant-options">
-      {product.variants.map((item) => <a href={productVariantPath(product, item.sku)} className={item.sku === variant.sku ? "is-selected" : ""} aria-current={item.sku === variant.sku ? "true" : undefined} onClick={(event) => selectVariant(event, item.sku)} key={item.sku}><span>{item.label}</span><small>{displayProductSku(product, item.sku)}</small><strong>{formatVariantPrice(item)}{item.salesMode === "manager" && item.availability !== "preorder" && <span className="product-variant-tax"> — включая НДС 22%</span>}</strong></a>)}
+      {product.variants.map((item) => <a href={productVariantPath(product, item.sku)} className={item.sku === variant.sku ? "is-selected" : ""} aria-current={item.sku === variant.sku ? "true" : undefined} onClick={(event) => selectVariant(event, item.sku)} key={item.sku}><span>{item.label}</span><small>{displayProductSku(product, item.sku)}</small><span className="product-variant-option-price"><strong>{formatVariantPrice(item)}{item.salesMode === "manager" && item.availability !== "preorder" && <span className="product-variant-tax"> — включая НДС 22%</span>}</strong>{item.availability !== "preorder" && item.oldPrice !== undefined && item.oldPrice > item.price && <del>{formatPrice(item.oldPrice)}</del>}</span></a>)}
       {product.slug === ESS_SLUG && <ManagerContactDialog product={product} variant={variant} wholesale />}
     </div>}
     <div className="product-variant-summary">
