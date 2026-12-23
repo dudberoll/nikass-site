@@ -3,7 +3,7 @@ const metrikaId = "113580532";
 ---
 
 <aside class="cookie-notice" data-cookie-notice data-metrika-id={metrikaId} aria-label="Уведомление об использовании файлов cookie">
-  <p>Мы используем технические файлы cookie и аналогичные технологии для работы сайта и аналитики. Нажимая «Согласен», вы даёте согласие на их использование в соответствии с <a href="/privacy-policy">Политикой конфиденциальности</a>.</p>
+  <p>Мы используем технические файлы cookie и аналогичные технологии для работы сайта, аналитики и защиты рекламы от скликивания с помощью ClickFraud. Нажимая «Согласен», вы даёте согласие на их использование в соответствии с <a href="/privacy-policy">Политикой конфиденциальности</a>.</p>
   <button class="store-primary-button" type="button" data-metrika-consent="accepted">Согласен</button>
 </aside>
 
@@ -11,9 +11,20 @@ const metrikaId = "113580532";
   const cookieNotice = document.querySelector("[data-cookie-notice]");
   const cookieConsentName = "nikass_cookie_consent";
   const analyticsConsentName = "nikass_analytics_consent";
+  const clickfraudConsentName = "nikass_clickfraud_consent";
   const readCookie = (name) => document.cookie.split(";").map((cookie) => cookie.trim()).find((cookie) => cookie.startsWith(`${name}=`))?.slice(name.length + 1);
   const saveCookie = (name, value) => {
     document.cookie = `${name}=${value}; Max-Age=15552000; Path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+  };
+  const loadClickfraud = () => {
+    if (document.querySelector('script[data-clickfraud-container]')) return;
+    window._mtm = window._mtm || [];
+    window._mtm.push({ "mtm.startTime": new Date().getTime(), event: "mtm.Start" });
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = "https://stat1.clickfraud.ru/js/script_6lG7SIIG.js";
+    script.dataset.clickfraudContainer = "true";
+    document.head.appendChild(script);
   };
   const loadMetrika = (counterId) => {
     if (window.ym) return;
@@ -41,11 +52,15 @@ const metrikaId = "113580532";
     const counterId = cookieNotice.dataset.metrikaId;
     if (counterId) {
       const analyticsConsent = readCookie(analyticsConsentName);
-      cookieNotice.hidden = analyticsConsent === "accepted" || analyticsConsent === "rejected";
+      const clickfraudConsent = readCookie(clickfraudConsentName);
+      cookieNotice.hidden = analyticsConsent === "rejected" || (analyticsConsent === "accepted" && clickfraudConsent === "accepted");
+      if (clickfraudConsent === "accepted" && analyticsConsent === "accepted") loadClickfraud();
       if (analyticsConsent === "accepted") loadMetrika(counterId);
       cookieNotice.querySelector('[data-metrika-consent="accepted"]')?.addEventListener("click", () => {
         saveCookie(cookieConsentName, "accepted");
         saveCookie(analyticsConsentName, "accepted");
+        saveCookie(clickfraudConsentName, "accepted");
+        loadClickfraud();
         loadMetrika(counterId);
         cookieNotice.hidden = true;
       });
