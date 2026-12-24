@@ -339,6 +339,7 @@ img { outline: 1px solid oklch(0 0 0 / 0.1); outline-offset: -1px; }
   .orbea-bestsellers-grid { display: flex; gap: 12px; max-width: none; overflow-x: auto; padding: 0 20px 4px; scroll-snap-type: x proximity; scrollbar-width: none; }
   .orbea-bestsellers-grid::-webkit-scrollbar { display: none; }
   .orbea-bestseller-card { flex: 0 0 45%; min-width: 0; scroll-snap-align: start; }
+  .orbea-bestseller-promotion { top: 12px; left: 12px; padding: 4px 8px; font-size: 10px; line-height: 14px; white-space: pre-line; }
   .orbea-bestseller-copy { padding: 12px; }
   .orbea-bestseller-copy > p:first-child { margin-bottom: 8px; font-size: 9px; }
   .orbea-bestseller-copy h3 { min-height: 0; margin-bottom: 14px; font-size: 14px; }
